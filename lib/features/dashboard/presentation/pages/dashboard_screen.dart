@@ -4,9 +4,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:latihan_009_aplikasi_mobile/core/di/service_locator.dart';
 import 'package:latihan_009_aplikasi_mobile/core/errors/api_exception.dart';
+import 'package:latihan_009_aplikasi_mobile/core/widgets/app_header_bar.dart';
 import 'package:latihan_009_aplikasi_mobile/core/widgets/error_state_view.dart';
 import 'package:latihan_009_aplikasi_mobile/core/widgets/responsive_body.dart';
-import 'package:latihan_009_aplikasi_mobile/core/widgets/theme_toggle_button.dart';
 import 'package:latihan_009_aplikasi_mobile/features/dashboard/presentation/widgets/profile_completion_banner.dart';
 import 'package:latihan_009_aplikasi_mobile/features/dashboard/presentation/widgets/profile_summary_card.dart';
 import 'package:latihan_009_aplikasi_mobile/features/notifications/data/services/notification_service.dart';
@@ -101,31 +101,39 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Dashboard'),
+      appBar: AppHeaderBar(
+        title: 'Dashboard',
+        subtitle: 'Akun & Notifikasi',
+        leadingIcon: Icons.notifications_active_rounded,
+        centerTitle: false,
         actions: [
-          const ThemeToggleButton(),
           Semantics(
             label: 'Kotak Masuk, $_unread belum dibaca',
             button: true,
-            child: IconButton(
+            child: AppBarActionButton(
               tooltip: 'Kotak Masuk',
               onPressed: _openInbox,
               icon: Badge(
                 isLabelVisible: _unread > 0,
                 label: Text('$_unread'),
-                child: const Icon(Icons.notifications),
+                child: const Icon(Icons.notifications_rounded),
               ),
             ),
           ),
           Semantics(
             label: 'Logout',
             button: true,
-            child: IconButton(
-              icon: const Icon(Icons.logout),
-              onPressed: _logout,
+            child: AppBarActionButton(
               tooltip: 'Logout',
+              onPressed: _logout,
+              backgroundColor: isDark
+                  ? Colors.red.shade900.withAlpha(80)
+                  : Colors.red.shade50,
+              foregroundColor:
+                  isDark ? Colors.red.shade200 : Colors.red.shade700,
+              icon: const Icon(Icons.logout_rounded),
             ),
           ),
         ],
@@ -212,18 +220,42 @@ class _DashboardScreenState extends State<DashboardScreen> {
         Card(
           margin: const EdgeInsets.only(bottom: 12),
           child: ListTile(
-            leading: Icon(Icons.inbox_outlined, color: colorScheme.primary),
-            title: const Text('Kotak Masuk'),
+            leading: Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: isDark
+                    ? Colors.amber.shade900.withAlpha(90)
+                    : Colors.amber.shade100,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(Icons.inbox_rounded, color: colorScheme.primary),
+            ),
+            title: const Text(
+              'Kotak Masuk',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
             subtitle: Text(
               _unread > 0 ? '$_unread belum dibaca' : 'Semua sudah dibaca',
             ),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: const Icon(Icons.chevron_right_rounded),
             onTap: _openInbox,
           ),
         ),
-        const ExpansionTile(
-          title: Text('Info teknis: FCM Token'),
-          children: [FcmTokenCard()],
+        ExpansionTile(
+          leading: Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: isDark
+                  ? Colors.amber.shade900.withAlpha(90)
+                  : Colors.amber.shade100,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(Icons.vpn_key_rounded, color: colorScheme.primary),
+          ),
+          title: const Text('Info teknis: FCM Token'),
+          children: const [FcmTokenCard()],
         ),
       ],
     );

@@ -47,7 +47,7 @@ class _FcmTokenCardState extends State<FcmTokenCard> {
                 SelectableText(token, style: const TextStyle(fontSize: 12)),
                 const SizedBox(height: 12),
                 ElevatedButton.icon(
-                  icon: const Icon(Icons.copy, size: 18),
+                  icon: const Icon(Icons.copy_rounded, size: 18),
                   label: const Text('Salin Token'),
                   onPressed: () {
                     Clipboard.setData(ClipboardData(text: token));

@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:latihan_009_aplikasi_mobile/core/theme/theme_controller.dart';
+import 'package:latihan_009_aplikasi_mobile/core/widgets/app_header_bar.dart';
 
-/// Tombol AppBar aksesibel untuk beralih antara Mode Siang dan Malam.
+/// Tombol AppBar aksesibel berbentuk pill untuk beralih antara Mode Siang dan Malam.
 class ThemeToggleButton extends StatelessWidget {
   const ThemeToggleButton({super.key});
 
@@ -15,7 +16,9 @@ class ThemeToggleButton extends StatelessWidget {
         return Semantics(
           label: 'Ubah ke $label',
           button: true,
-          child: IconButton(
+          child: AppBarActionButton(
+            tooltip: label,
+            onPressed: ThemeController.toggle,
             icon: AnimatedSwitcher(
               duration: const Duration(milliseconds: 180),
               switchInCurve: Curves.easeOutCubic,
@@ -30,11 +33,9 @@ class ThemeToggleButton extends StatelessWidget {
               child: Icon(
                 isDark ? Icons.light_mode : Icons.dark_mode,
                 key: ValueKey<bool>(isDark),
-                size: 24,
+                size: 20,
               ),
             ),
-            tooltip: label,
-            onPressed: ThemeController.toggle,
           ),
         );
       },

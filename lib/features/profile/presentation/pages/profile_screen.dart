@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:latihan_009_aplikasi_mobile/core/di/service_locator.dart';
 import 'package:latihan_009_aplikasi_mobile/core/errors/api_exception.dart';
+import 'package:latihan_009_aplikasi_mobile/core/widgets/app_header_bar.dart';
 import 'package:latihan_009_aplikasi_mobile/core/widgets/responsive_body.dart';
-import 'package:latihan_009_aplikasi_mobile/core/widgets/theme_toggle_button.dart';
 import 'package:latihan_009_aplikasi_mobile/features/profile/domain/entities/user_profile.dart';
 
 /// Halaman ubah profil (`PUT /api/me`).
@@ -79,9 +79,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Profil Saya'),
-        actions: const [ThemeToggleButton()],
+      appBar: const AppHeaderBar(
+        title: 'Profil Saya',
+        subtitle: 'Perbarui data mahasiswa',
       ),
       body: ResponsiveBody(
         child: Form(

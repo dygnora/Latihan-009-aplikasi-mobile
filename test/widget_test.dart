@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latihan_009_aplikasi_mobile/core/theme/app_theme.dart';
 import 'package:latihan_009_aplikasi_mobile/core/theme/theme_controller.dart';
+import 'package:latihan_009_aplikasi_mobile/core/widgets/app_header_bar.dart';
 import 'package:latihan_009_aplikasi_mobile/core/widgets/theme_toggle_button.dart';
+import 'package:latihan_009_aplikasi_mobile/features/auth/presentation/pages/login_screen.dart';
 import 'package:latihan_009_aplikasi_mobile/features/notifications/domain/repositories/notification_repository.dart';
 import 'package:latihan_009_aplikasi_mobile/features/notifications/domain/usecases/notification_usecases.dart';
 import 'package:latihan_009_aplikasi_mobile/features/notifications/presentation/pages/notification_detail_screen.dart';
@@ -208,6 +210,55 @@ void main() {
       expect(find.text('Jadwal sudah terbit'), findsOneWidget);
       expect(find.text('kategori'), findsOneWidget);
       expect(find.text('akademik'), findsOneWidget);
+    });
+
+    testWidgets('LoginScreen merender form, animasi, dan toggle password',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: const LoginScreen(),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 950));
+
+      expect(find.text('Selamat Datang'), findsOneWidget);
+      expect(find.text('Login'), findsOneWidget);
+      expect(find.byIcon(Icons.visibility_off), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.visibility_off));
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(find.byIcon(Icons.visibility), findsOneWidget);
+    });
+
+    testWidgets('AppHeaderBar menampilkan judul, subtitle, dan aksi pill',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: Scaffold(
+            appBar: AppHeaderBar(
+              title: 'Dashboard',
+              subtitle: 'Akun & Notifikasi',
+              leadingIcon: Icons.notifications_active_rounded,
+              centerTitle: false,
+              actions: [
+                AppBarActionButton(
+                  tooltip: 'Notif',
+                  icon: const Icon(Icons.notifications_rounded),
+                  onPressed: () {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Dashboard'), findsOneWidget);
+      expect(find.text('Akun & Notifikasi'), findsOneWidget);
+      expect(find.byIcon(Icons.notifications_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.dark_mode), findsOneWidget);
     });
   });
 }

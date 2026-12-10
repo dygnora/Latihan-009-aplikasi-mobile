@@ -2,8 +2,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:latihan_009_aplikasi_mobile/core/di/service_locator.dart';
 import 'package:latihan_009_aplikasi_mobile/core/errors/api_exception.dart';
+import 'package:latihan_009_aplikasi_mobile/core/widgets/app_header_bar.dart';
 import 'package:latihan_009_aplikasi_mobile/core/widgets/responsive_body.dart';
-import 'package:latihan_009_aplikasi_mobile/core/widgets/theme_toggle_button.dart';
 import 'package:latihan_009_aplikasi_mobile/features/notifications/presentation/widgets/zoomable_notification_image.dart';
 
 /// Halaman detail notifikasi (dari push FCM maupun Kotak Masuk).
@@ -65,10 +65,7 @@ class _NotificationDetailScreenState extends State<NotificationDetailScreen> {
         isDark ? Colors.amber.shade800.withAlpha(120) : Colors.amber.shade200;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Detail Notifikasi'),
-        actions: const [ThemeToggleButton()],
-      ),
+      appBar: const AppHeaderBar(title: 'Detail Notifikasi'),
       body: ResponsiveBody(
         child: ListView(
           padding: const EdgeInsets.all(16),

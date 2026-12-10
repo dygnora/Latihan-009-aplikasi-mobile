@@ -25,8 +25,11 @@ class AppTheme {
           ? const Color(0xFF14120E)
           : const Color(0xFFFFFBF2),
       appBarTheme: AppBarTheme(
-        backgroundColor: isDark ? const Color(0xFF1F1A12) : Colors.amber,
-        foregroundColor: isDark ? Colors.amber.shade300 : Colors.black87,
+        backgroundColor: isDark
+            ? const Color(0xFF1D1811)
+            : const Color(0xFFFFF5DC),
+        foregroundColor: isDark ? Colors.amber.shade200 : Colors.black87,
+        surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
       ),
