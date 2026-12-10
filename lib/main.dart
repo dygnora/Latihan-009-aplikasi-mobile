@@ -35,6 +35,8 @@ class MyApp extends StatelessWidget {
           themeMode: themeMode,
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),
+          themeAnimationDuration: const Duration(milliseconds: 200),
+          themeAnimationCurve: Curves.easeInOut,
           home: const AuthWrapper(),
         );
       },

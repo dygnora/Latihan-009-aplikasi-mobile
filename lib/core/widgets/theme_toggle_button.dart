@@ -17,12 +17,20 @@ class ThemeToggleButton extends StatelessWidget {
           button: true,
           child: IconButton(
             icon: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 220),
-              transitionBuilder: (child, animation) =>
-                  RotationTransition(turns: animation, child: child),
+              duration: const Duration(milliseconds: 180),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: ScaleTransition(
+                  scale: Tween<double>(begin: 0.72, end: 1.0).animate(animation),
+                  child: child,
+                ),
+              ),
               child: Icon(
                 isDark ? Icons.light_mode : Icons.dark_mode,
-                key: ValueKey(isDark),
+                key: ValueKey<bool>(isDark),
+                size: 24,
               ),
             ),
             tooltip: label,
