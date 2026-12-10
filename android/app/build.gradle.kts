@@ -56,3 +56,21 @@ dependencies {
     // Wajib untuk flutter_local_notifications 
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
+
+val releaseApkSource = layout.buildDirectory.file("outputs/apk/release/app-release.apk")
+val releaseApkDir = layout.buildDirectory.dir("outputs/apk/release")
+val flutterApkDir = layout.buildDirectory.dir("outputs/flutter-apk")
+
+tasks.matching { it.name == "assembleRelease" }.configureEach {
+    doLast {
+        val sourceApk = releaseApkSource.get().asFile
+        if (sourceApk.exists()) {
+            val apkTarget = releaseApkDir.get().file("NotificationApp.apk").asFile
+            val flutterTarget = flutterApkDir.get().file("NotificationApp.apk").asFile
+            apkTarget.parentFile?.mkdirs()
+            flutterTarget.parentFile?.mkdirs()
+            sourceApk.copyTo(apkTarget, overwrite = true)
+            sourceApk.copyTo(flutterTarget, overwrite = true)
+        }
+    }
+}
