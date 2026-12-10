@@ -37,6 +37,7 @@ class ApiClient {
       'Authorization': 'Bearer $idToken',
       'Content-Type': 'application/json',
       'Accept': 'application/json',
+      'ngrok-skip-browser-warning': 'true',
     };
   }
 
