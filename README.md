@@ -40,6 +40,11 @@ Gunakan akun berikut untuk login dan melakukan pengujian aplikasi:
 | :---: | :---: | :---: |
 | ![Device 4](screenshots/device_4.png)<br>*(Simpan `device_4.png`)* | ![Device 5](screenshots/device_5.png)<br>*(Simpan `device_5.png`)* | ![Device 6](screenshots/device_6.png)<br>*(Simpan `device_6.png`)* |
 
+### 4. Bukti Data User & List Devices (Web Admin)
+| Data User | List Devices |
+| :---: | :---: |
+| ![Data User](screenshots/data_users.png)<br>*(Simpan `data_users.png`)* | ![List Devices](screenshots/list_devices.png)<br>*(Simpan `list_devices.png`)* |
+
 #### Keterangan Screenshot
 - [x] `screenshots/login_screen.png` — Tampilan halaman login (tema Amber).
 - [x] `screenshots/user_info_screen.png` — Tampilan dashboard info akun dan kartu FCM Token beserta tombol **Salin Token**.
@@ -57,6 +62,8 @@ Gunakan akun berikut untuk login dan melakukan pengujian aplikasi:
 - [ ] `screenshots/device_4.png` — Bukti notifikasi diterima di Device 4.
 - [ ] `screenshots/device_5.png` — Bukti notifikasi diterima di Device 5.
 - [ ] `screenshots/device_6.png` — Bukti notifikasi diterima di Device 6.
+- [ ] `screenshots/data_users.png` — Bukti daftar user terdaftar di Web Admin.
+- [ ] `screenshots/list_devices.png` — Bukti daftar device & FCM token terdaftar di Web Admin.
 
 ---
 
