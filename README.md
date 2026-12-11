@@ -31,6 +31,15 @@ Gunakan akun berikut untuk login dan melakukan pengujian aplikasi:
 | :---: | :---: |
 | ![Detail Notifikasi](screenshots/notification_detail_screen.png) | ![Zoom Gambar](screenshots/notification_image_zoom.png) |
 
+### 3. Bukti Pengiriman Notifikasi ke 6 Devices
+| Device 1 | Device 2 | Device 3 |
+| :---: | :---: | :---: |
+| ![Device 1](screenshots/device_1.png)<br>*(Simpan `device_1.png`)* | ![Device 2](screenshots/device_2.png)<br>*(Simpan `device_2.png`)* | ![Device 3](screenshots/device_3.png)<br>*(Simpan `device_3.png`)* |
+
+| Device 4 | Device 5 | Device 6 |
+| :---: | :---: | :---: |
+| ![Device 4](screenshots/device_4.png)<br>*(Simpan `device_4.png`)* | ![Device 5](screenshots/device_5.png)<br>*(Simpan `device_5.png`)* | ![Device 6](screenshots/device_6.png)<br>*(Simpan `device_6.png`)* |
+
 #### Keterangan Screenshot
 - [x] `screenshots/login_screen.png` — Tampilan halaman login (tema Amber).
 - [x] `screenshots/user_info_screen.png` — Tampilan dashboard info akun dan kartu FCM Token beserta tombol **Salin Token**.
@@ -42,6 +51,12 @@ Gunakan akun berikut untuk login dan melakukan pengujian aplikasi:
 - [x] `screenshots/notif_terminated.png` — Tangkapan layar notifikasi tetap muncul saat aplikasi sudah ditutup dari Recent Apps (**Skenario C**).
 - [x] `screenshots/notification_detail_screen.png` — Tampilan halaman **Detail Notifikasi** (gambar utuh tanpa terpotong, badge, judul, isi pesan, dan payload data tambahan).
 - [x] `screenshots/notification_image_zoom.png` — Tampilan zoom gambar fullscreen saat gambar pada detail notifikasi diklik.
+- [ ] `screenshots/device_1.png` — Bukti notifikasi diterima di Device 1.
+- [ ] `screenshots/device_2.png` — Bukti notifikasi diterima di Device 2.
+- [ ] `screenshots/device_3.png` — Bukti notifikasi diterima di Device 3.
+- [ ] `screenshots/device_4.png` — Bukti notifikasi diterima di Device 4.
+- [ ] `screenshots/device_5.png` — Bukti notifikasi diterima di Device 5.
+- [ ] `screenshots/device_6.png` — Bukti notifikasi diterima di Device 6.
 
 ---
 
