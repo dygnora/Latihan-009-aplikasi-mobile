@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:latihan_009_aplikasi_mobile/core/di/service_locator.dart';
-import 'package:latihan_009_aplikasi_mobile/core/errors/api_exception.dart';
-import 'package:latihan_009_aplikasi_mobile/core/widgets/app_header_bar.dart';
-import 'package:latihan_009_aplikasi_mobile/core/widgets/responsive_body.dart';
-import 'package:latihan_009_aplikasi_mobile/features/profile/domain/entities/user_profile.dart';
+import 'package:latihan_009_aplikasi_mobile/api/api_service.dart';
+import 'package:latihan_009_aplikasi_mobile/models/user_profile.dart';
+import 'package:latihan_009_aplikasi_mobile/widgets/app_header_bar.dart';
+import 'package:latihan_009_aplikasi_mobile/widgets/common_widgets.dart';
 
 /// Halaman ubah profil (`PUT /api/me`).
 /// Mengembalikan [UserProfile] terbaru lewat `Navigator.pop` jika berhasil.
@@ -40,7 +39,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     });
 
     try {
-      final updated = await ServiceLocator.instance.updateProfile(
+      final updated = await ApiService.updateProfile(
         name: _name.text.trim(),
         nim: _nim.text.trim(),
         prodi: _prodi.text.trim(),

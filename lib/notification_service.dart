@@ -8,10 +8,9 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:http/http.dart' as http;
-import 'package:latihan_009_aplikasi_mobile/core/di/service_locator.dart';
-import 'package:latihan_009_aplikasi_mobile/core/errors/api_exception.dart';
-import 'package:latihan_009_aplikasi_mobile/features/notifications/presentation/pages/notification_detail_screen.dart';
+import 'package:latihan_009_aplikasi_mobile/api/api_service.dart';
 import 'package:latihan_009_aplikasi_mobile/firebase_options.dart';
+import 'package:latihan_009_aplikasi_mobile/notification_detail_screen.dart';
 
 /// Kunci global Navigator untuk navigasi dari luar widget (saat notifikasi diklik).
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -111,7 +110,7 @@ class NotificationService {
       debugPrint('[FCM] TOKEN BARU: $newToken');
       if (FirebaseAuth.instance.currentUser != null) {
         try {
-          await ServiceLocator.instance.registerDevice(newToken);
+          await ApiService.registerDevice(newToken);
         } on ApiException catch (e) {
           debugPrint('[API] Gagal memperbarui token: $e');
         }

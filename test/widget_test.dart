@@ -1,91 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:latihan_009_aplikasi_mobile/core/theme/app_theme.dart';
-import 'package:latihan_009_aplikasi_mobile/core/theme/theme_controller.dart';
-import 'package:latihan_009_aplikasi_mobile/core/widgets/app_header_bar.dart';
-import 'package:latihan_009_aplikasi_mobile/core/widgets/theme_toggle_button.dart';
-import 'package:latihan_009_aplikasi_mobile/features/auth/presentation/pages/login_screen.dart';
-import 'package:latihan_009_aplikasi_mobile/features/notifications/domain/repositories/notification_repository.dart';
-import 'package:latihan_009_aplikasi_mobile/features/notifications/domain/usecases/notification_usecases.dart';
-import 'package:latihan_009_aplikasi_mobile/features/notifications/presentation/pages/notification_detail_screen.dart';
-import 'package:latihan_009_aplikasi_mobile/features/profile/domain/repositories/profile_repository.dart';
-import 'package:latihan_009_aplikasi_mobile/features/profile/domain/usecases/profile_usecases.dart';
 import 'package:latihan_009_aplikasi_mobile/models/app_notification.dart';
 import 'package:latihan_009_aplikasi_mobile/models/user_profile.dart';
-
-class _FakeProfileRepository implements ProfileRepository {
-  UserProfile profile = const UserProfile(
-    id: 1,
-    email: 'test@example.com',
-    role: 'mahasiswa',
-  );
-
-  @override
-  Future<UserProfile> login() async => profile;
-
-  @override
-  Future<UserProfile> getProfile() async => profile;
-
-  @override
-  Future<UserProfile> updateProfile({
-    required String name,
-    required String nim,
-    required String prodi,
-    int? angkatan,
-    String? phone,
-  }) async {
-    profile = UserProfile(
-      id: profile.id,
-      email: profile.email,
-      name: name,
-      nim: nim,
-      prodi: prodi,
-      angkatan: angkatan,
-      phone: phone,
-      role: profile.role,
-    );
-    return profile;
-  }
-}
-
-class _FakeNotificationRepository implements NotificationRepository {
-  int? lastReadId;
-  bool markedAll = false;
-
-  @override
-  Future<NotificationPage> getNotifications({bool unreadOnly = false}) async {
-    return NotificationPage(
-      items: [
-        AppNotification(
-          id: 10,
-          title: 'Pengumuman',
-          body: 'Isi pengumuman',
-          data: const {'kategori': 'info'},
-          targetType: 'user',
-          createdAt: DateTime(2026, 12, 10, 10, 0),
-          isRead: false,
-        ),
-      ],
-      unreadCount: 1,
-    );
-  }
-
-  @override
-  Future<void> markAllAsRead() async {
-    markedAll = true;
-  }
-
-  @override
-  Future<void> markAsRead(int notificationId) async {
-    lastReadId = notificationId;
-  }
-
-  @override
-  Future<void> registerDevice(String fcmToken) async {}
-
-  @override
-  Future<void> unregisterDevice(String fcmToken) async {}
-}
+import 'package:latihan_009_aplikasi_mobile/notification_detail_screen.dart';
+import 'package:latihan_009_aplikasi_mobile/screens/login_screen.dart';
+import 'package:latihan_009_aplikasi_mobile/theme_controller.dart';
+import 'package:latihan_009_aplikasi_mobile/widgets/app_header_bar.dart';
 
 void main() {
   group('UserProfile.fromJson', () {
@@ -110,7 +30,8 @@ void main() {
       expect(user.initial, 'A');
     });
 
-    test('profil belum lengkap jika NIM kosong & initial aman jika name kosong', () {
+    test('profil belum lengkap jika NIM kosong & initial aman jika name kosong',
+        () {
       final user = UserProfile.fromJson({
         'id': 1,
         'email': 'baru@gmail.com',
@@ -140,32 +61,6 @@ void main() {
     final map = n.toDetailMap();
     expect(map['notification_id'], '3');
     expect(map['image'], 'https://picsum.photos/600/300');
-  });
-
-  group('Domain UseCases', () {
-    test('UpdateProfileUseCase memperbarui profil lewat repository', () async {
-      final repo = _FakeProfileRepository();
-      final updateProfile = UpdateProfileUseCase(repo);
-
-      final updated = await updateProfile(
-        name: 'Budi',
-        nim: '2401002',
-        prodi: 'Sistem Informasi',
-        angkatan: 2024,
-      );
-
-      expect(updated.isComplete, isTrue);
-      expect(updated.displayName, 'Budi');
-      expect(updated.nim, '2401002');
-    });
-
-    test('MarkNotificationReadUseCase meneruskan id ke repository', () async {
-      final repo = _FakeNotificationRepository();
-      final markRead = MarkNotificationReadUseCase(repo);
-
-      await markRead(42);
-      expect(repo.lastReadId, 42);
-    });
   });
 
   group('UI & Theme Widgets', () {

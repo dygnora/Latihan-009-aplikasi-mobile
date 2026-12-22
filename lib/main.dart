@@ -1,11 +1,10 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
-import 'package:latihan_009_aplikasi_mobile/core/theme/app_theme.dart';
-import 'package:latihan_009_aplikasi_mobile/core/theme/theme_controller.dart';
-import 'package:latihan_009_aplikasi_mobile/features/auth/presentation/widgets/auth_wrapper.dart';
-import 'package:latihan_009_aplikasi_mobile/features/notifications/data/services/notification_service.dart';
+import 'package:latihan_009_aplikasi_mobile/auth/auth_wrapper.dart';
 import 'package:latihan_009_aplikasi_mobile/firebase_options.dart';
+import 'package:latihan_009_aplikasi_mobile/notification_service.dart';
+import 'package:latihan_009_aplikasi_mobile/theme_controller.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();

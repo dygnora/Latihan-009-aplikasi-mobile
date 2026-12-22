@@ -2,21 +2,19 @@ import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:latihan_009_aplikasi_mobile/core/di/service_locator.dart';
-import 'package:latihan_009_aplikasi_mobile/core/errors/api_exception.dart';
-import 'package:latihan_009_aplikasi_mobile/core/widgets/app_header_bar.dart';
-import 'package:latihan_009_aplikasi_mobile/core/widgets/error_state_view.dart';
-import 'package:latihan_009_aplikasi_mobile/core/widgets/responsive_body.dart';
-import 'package:latihan_009_aplikasi_mobile/features/dashboard/presentation/widgets/profile_completion_banner.dart';
-import 'package:latihan_009_aplikasi_mobile/features/dashboard/presentation/widgets/profile_summary_card.dart';
-import 'package:latihan_009_aplikasi_mobile/features/notifications/data/services/notification_service.dart';
-import 'package:latihan_009_aplikasi_mobile/features/notifications/presentation/pages/inbox_screen.dart';
-import 'package:latihan_009_aplikasi_mobile/features/notifications/presentation/widgets/fcm_token_card.dart';
-import 'package:latihan_009_aplikasi_mobile/features/profile/domain/entities/user_profile.dart';
-import 'package:latihan_009_aplikasi_mobile/features/profile/presentation/pages/profile_screen.dart';
+import 'package:latihan_009_aplikasi_mobile/api/api_service.dart';
+import 'package:latihan_009_aplikasi_mobile/fcm_token_card.dart';
+import 'package:latihan_009_aplikasi_mobile/models/user_profile.dart';
+import 'package:latihan_009_aplikasi_mobile/notification_service.dart';
+import 'package:latihan_009_aplikasi_mobile/screens/inbox_screen.dart';
+import 'package:latihan_009_aplikasi_mobile/screens/profile_screen.dart';
+import 'package:latihan_009_aplikasi_mobile/widgets/app_header_bar.dart';
+import 'package:latihan_009_aplikasi_mobile/widgets/common_widgets.dart';
 
-/// Dashboard setelah login: sinkron user ke backend, daftarkan FCM device,
-/// tampilkan ringkasan profil, badge Kotak Masuk, dan info teknis FCM token.
+/// Dashboard setelah login:
+///   1. POST /api/me/login                 -> user tercatat di MySQL, profil diambil
+///   2. POST /api/me/devices               -> FCM token HP ini didaftarkan ke backend
+///   3. GET  /api/me/notifications?unread=1 -> jumlah belum dibaca (badge)
 class DashboardScreen extends StatefulWidget {
   final User user;
 
@@ -27,7 +25,6 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  final _di = ServiceLocator.instance;
   late Future<UserProfile> _profileFuture;
   int _unread = 0;
   StreamSubscription? _messageSub;
@@ -47,11 +44,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<UserProfile> _syncWithBackend() async {
-    final profile = await _di.syncLogin();
+    final profile = await ApiService.login();
 
     try {
       final token = await NotificationService.getToken();
-      if (token != null) await _di.registerDevice(token);
+      if (token != null) await ApiService.registerDevice(token);
     } on ApiException catch (e) {
       debugPrint('[API] Gagal mendaftarkan device: $e');
     }
@@ -62,7 +59,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Future<void> _loadUnread() async {
     try {
-      final page = await _di.getNotifications(unreadOnly: true);
+      final page = await ApiService.getNotifications(unreadOnly: true);
       if (mounted) setState(() => _unread = page.unreadCount);
     } on ApiException catch (e) {
       debugPrint('[API] Gagal memuat jumlah belum dibaca: $e');
@@ -74,7 +71,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Future<void> _logout() async {
     try {
       final token = await NotificationService.getToken();
-      if (token != null) await _di.unregisterDevice(token);
+      if (token != null) await ApiService.unregisterDevice(token);
     } on ApiException catch (e) {
       debugPrint('[API] Gagal menghapus device: $e');
     }
@@ -212,10 +209,70 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
         const SizedBox(height: 18),
         if (!profile.isComplete)
-          ProfileCompletionBanner(onTap: () => _openProfile(profile)),
-        ProfileSummaryCard(
-          profile: profile,
-          onEditProfile: () => _openProfile(profile),
+          Card(
+            color: isDark
+                ? Colors.amber.shade900.withAlpha(80)
+                : Colors.amber.shade50,
+            margin: const EdgeInsets.only(bottom: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: BorderSide(
+                color: isDark ? Colors.amber.shade700 : Colors.amber.shade300,
+              ),
+            ),
+            child: ListTile(
+              leading: Icon(
+                Icons.info_outline,
+                color: isDark ? Colors.amber.shade300 : Colors.amber.shade800,
+              ),
+              title: const Text(
+                'Lengkapi profil Anda',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: const Text('NIM dan Program Studi belum diisi'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _openProfile(profile),
+            ),
+          ),
+        Card(
+          margin: const EdgeInsets.only(bottom: 12),
+          child: Column(
+            children: [
+              _row(Icons.badge_rounded, 'NIM', profile.nim),
+              _row(Icons.school_rounded, 'Program Studi', profile.prodi),
+              _row(
+                Icons.calendar_today_rounded,
+                'Angkatan',
+                profile.angkatan?.toString(),
+              ),
+              _row(Icons.phone_rounded, 'No. HP', profile.phone),
+              _row(Icons.verified_user_rounded, 'Role', profile.role),
+              const Divider(height: 1),
+              ListTile(
+                leading: Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? Colors.amber.shade900.withAlpha(90)
+                        : Colors.amber.shade100,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Icon(
+                    Icons.edit_rounded,
+                    color: colorScheme.primary,
+                    size: 18,
+                  ),
+                ),
+                title: const Text(
+                  'Ubah profil',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => _openProfile(profile),
+              ),
+            ],
+          ),
         ),
         Card(
           margin: const EdgeInsets.only(bottom: 12),
@@ -258,6 +315,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
           children: const [FcmTokenCard()],
         ),
       ],
+    );
+  }
+
+  Widget _row(IconData icon, String label, String? value) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return ListTile(
+      dense: true,
+      leading: Icon(icon, size: 18, color: colorScheme.primary),
+      title: Text(
+        label,
+        style: TextStyle(color: colorScheme.onSurfaceVariant),
+      ),
+      trailing: Text(
+        (value != null && value.isNotEmpty) ? value : '-',
+        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
+      ),
     );
   }
 }

@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:latihan_009_aplikasi_mobile/core/di/service_locator.dart';
-import 'package:latihan_009_aplikasi_mobile/core/errors/api_exception.dart';
-import 'package:latihan_009_aplikasi_mobile/core/widgets/app_header_bar.dart';
-import 'package:latihan_009_aplikasi_mobile/core/widgets/error_state_view.dart';
-import 'package:latihan_009_aplikasi_mobile/core/widgets/responsive_body.dart';
-import 'package:latihan_009_aplikasi_mobile/features/notifications/domain/entities/app_notification.dart';
-import 'package:latihan_009_aplikasi_mobile/features/notifications/presentation/pages/notification_detail_screen.dart';
+import 'package:latihan_009_aplikasi_mobile/api/api_service.dart';
+import 'package:latihan_009_aplikasi_mobile/models/app_notification.dart';
+import 'package:latihan_009_aplikasi_mobile/notification_detail_screen.dart';
+import 'package:latihan_009_aplikasi_mobile/widgets/app_header_bar.dart';
+import 'package:latihan_009_aplikasi_mobile/widgets/common_widgets.dart';
 
 /// Kotak Masuk notifikasi dari backend (`GET /api/me/notifications`).
 class InboxScreen extends StatefulWidget {
@@ -16,7 +14,6 @@ class InboxScreen extends StatefulWidget {
 }
 
 class _InboxScreenState extends State<InboxScreen> {
-  final _di = ServiceLocator.instance;
   NotificationPage? _page;
   bool _isLoading = true;
   bool _isMarkingAll = false;
@@ -37,7 +34,7 @@ class _InboxScreenState extends State<InboxScreen> {
       });
     }
     try {
-      final page = await _di.getNotifications(unreadOnly: _unreadOnly);
+      final page = await ApiService.getNotifications(unreadOnly: _unreadOnly);
       if (!mounted) return;
       setState(() {
         _page = page;
@@ -57,7 +54,7 @@ class _InboxScreenState extends State<InboxScreen> {
     if (_isMarkingAll) return;
     setState(() => _isMarkingAll = true);
     try {
-      await _di.markAllNotificationsRead();
+      await ApiService.markAllAsRead();
       await _loadNotifications(showSpinner: false);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

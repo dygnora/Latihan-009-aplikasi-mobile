@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:latihan_009_aplikasi_mobile/core/widgets/responsive_body.dart';
-import 'package:latihan_009_aplikasi_mobile/core/widgets/theme_toggle_button.dart';
+import 'package:latihan_009_aplikasi_mobile/widgets/app_header_bar.dart';
+import 'package:latihan_009_aplikasi_mobile/widgets/common_widgets.dart';
 
 /// Halaman login Email & Password dengan animasi ambient, staggered entrance,
 /// error shake, dan micro-interaction tombol yang mendukung tema Amber Siang/Malam.
@@ -258,7 +258,6 @@ class _LoginScreenState extends State<LoginScreen>
   }
 }
 
-/// Latar belakang gradasi dengan lingkaran cahaya amber yang mengambang halus.
 class _AmbientAmberBackground extends StatelessWidget {
   final Animation<double> animation;
   final bool isDark;
@@ -349,7 +348,6 @@ class _GlowOrb extends StatelessWidget {
   }
 }
 
-/// Header merek aplikasi dengan ikon lonceng & gembok yang mengambang perlahan.
 class _LoginHeader extends StatelessWidget {
   final Animation<double> ambient;
   final bool isDark;
@@ -513,8 +511,9 @@ class _LoginFormCard extends StatelessWidget {
               labelText: 'Password',
               prefixIcon: const Icon(Icons.lock_outline),
               suffixIcon: IconButton(
-                tooltip:
-                    obscurePassword ? 'Tampilkan password' : 'Sembunyikan password',
+                tooltip: obscurePassword
+                    ? 'Tampilkan password'
+                    : 'Sembunyikan password',
                 icon: AnimatedSwitcher(
                   duration: const Duration(milliseconds: 160),
                   child: Icon(
