@@ -11,6 +11,7 @@ import 'package:http/http.dart' as http;
 import 'package:latihan_009_aplikasi_mobile/api/api_service.dart';
 import 'package:latihan_009_aplikasi_mobile/firebase_options.dart';
 import 'package:latihan_009_aplikasi_mobile/notification_detail_screen.dart';
+import 'package:latihan_009_aplikasi_mobile/screens/chat_room_screen.dart';
 
 /// Kunci global Navigator untuk navigasi dari luar widget (saat notifikasi diklik).
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -141,9 +142,19 @@ class NotificationService {
     debugPrint('[FCM] Pesan FOREGROUND: ${message.notification?.title}');
     _foregroundController.add(message);
 
-    final title =
-        message.notification?.title ?? message.data['title']?.toString();
-    final body = message.notification?.body ?? message.data['body']?.toString();
+    final notification = message.notification;
+    if (notification == null) return; // contoh: chat_read (data-only)
+
+    // [Materi 11] Pesan dari chat yang SEDANG DIBUKA -> tidak perlu pop-up,
+    // ruang chat sudah memperbarui dirinya lewat stream di atas.
+    final isChat = message.data['type'] == 'chat';
+    if (isChat &&
+        message.data['chat_id'] == '${ChatRoomScreen.activeChatId}') {
+      return;
+    }
+
+    final title = notification.title ?? message.data['title']?.toString();
+    final body = notification.body ?? message.data['body']?.toString();
     if (title == null && body == null) return;
 
     final imageUrl = _extractImageUrl(message);
@@ -153,10 +164,13 @@ class NotificationService {
         imageUrl == null ? null : await _downloadImageToTempFile(imageUrl);
     final bitmap = imagePath == null ? null : FilePathAndroidBitmap(imagePath);
 
-    final notifId =
+    final fallbackId =
         (message.messageId ?? '${DateTime.now().microsecondsSinceEpoch}')
                 .hashCode &
             0x7fffffff;
+    final notifId = isChat
+        ? (100000 + (int.tryParse('${message.data['chat_id']}') ?? 0))
+        : fallbackId;
 
     await _localNotif.show(
       id: notifId,
@@ -238,11 +252,20 @@ class NotificationService {
   static void _openDetail(Map<String, dynamic> data, {int retries = 10}) {
     final nav = navigatorKey.currentState;
     if (nav != null) {
-      nav.push(
-        MaterialPageRoute(
-          builder: (_) => NotificationDetailScreen(data: data),
-        ),
-      );
+      final Widget page;
+      if (data['type'] == 'chat') {
+        final chatId = int.tryParse('${data['chat_id'] ?? ''}');
+        if (chatId == null) return;
+        if (ChatRoomScreen.activeChatId == chatId) return; // sudah terbuka
+        page = ChatRoomScreen(
+          chatId: chatId,
+          title: '${data['chat_title'] ?? data['title'] ?? 'Chat'}',
+          avatarSeed: int.tryParse('${data['sender_id'] ?? ''}') ?? chatId,
+        );
+      } else {
+        page = NotificationDetailScreen(data: data);
+      }
+      nav.push(MaterialPageRoute(builder: (_) => page));
       return;
     }
 

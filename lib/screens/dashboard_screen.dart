@@ -6,6 +6,7 @@ import 'package:latihan_009_aplikasi_mobile/api/api_service.dart';
 import 'package:latihan_009_aplikasi_mobile/fcm_token_card.dart';
 import 'package:latihan_009_aplikasi_mobile/models/user_profile.dart';
 import 'package:latihan_009_aplikasi_mobile/notification_service.dart';
+import 'package:latihan_009_aplikasi_mobile/screens/chat_list_screen.dart';
 import 'package:latihan_009_aplikasi_mobile/screens/inbox_screen.dart';
 import 'package:latihan_009_aplikasi_mobile/screens/profile_screen.dart';
 import 'package:latihan_009_aplikasi_mobile/widgets/app_header_bar.dart';
@@ -15,6 +16,7 @@ import 'package:latihan_009_aplikasi_mobile/widgets/common_widgets.dart';
 ///   1. POST /api/me/login                 -> user tercatat di MySQL, profil diambil
 ///   2. POST /api/me/devices               -> FCM token HP ini didaftarkan ke backend
 ///   3. GET  /api/me/notifications?unread=1 -> jumlah belum dibaca (badge)
+///   4. GET  /api/me/chats                 -> jumlah pesan chat belum dibaca ([Materi 11])
 class DashboardScreen extends StatefulWidget {
   final User user;
 
@@ -27,6 +29,7 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   late Future<UserProfile> _profileFuture;
   int _unread = 0;
+  int _chatUnread = 0;
   StreamSubscription? _messageSub;
 
   @override
@@ -64,6 +67,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
     } on ApiException catch (e) {
       debugPrint('[API] Gagal memuat jumlah belum dibaca: $e');
     }
+    try {
+      final chats = await ApiService.getChats();
+      if (mounted) setState(() => _chatUnread = chats.totalUnread);
+    } on ApiException catch (e) {
+      debugPrint('[API] Gagal memuat chat belum dibaca: $e');
+    }
   }
 
   void _retry() => setState(() => _profileFuture = _syncWithBackend());
@@ -96,6 +105,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _loadUnread();
   }
 
+  Future<void> _openChats() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const ChatListScreen()),
+    );
+    _loadUnread();
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -106,6 +123,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
         leadingIcon: Icons.notifications_active_rounded,
         centerTitle: false,
         actions: [
+          Semantics(
+            label: 'Chat, $_chatUnread belum dibaca',
+            button: true,
+            child: AppBarActionButton(
+              tooltip: 'Chat',
+              onPressed: _openChats,
+              icon: Badge(
+                isLabelVisible: _chatUnread > 0,
+                label: Text('$_chatUnread'),
+                child: const Icon(Icons.chat_rounded),
+              ),
+            ),
+          ),
           Semantics(
             label: 'Kotak Masuk, $_unread belum dibaca',
             button: true,
@@ -272,6 +302,33 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 onTap: () => _openProfile(profile),
               ),
             ],
+          ),
+        ),
+        Card(
+          margin: const EdgeInsets.only(bottom: 12),
+          child: ListTile(
+            leading: Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: isDark
+                    ? Colors.amber.shade900.withAlpha(90)
+                    : Colors.amber.shade100,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(Icons.chat_rounded, color: colorScheme.primary),
+            ),
+            title: const Text(
+              'Chat',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
+            subtitle: Text(
+              _chatUnread > 0
+                  ? '$_chatUnread pesan belum dibaca'
+                  : 'Kirim pesan ke teman & dosen',
+            ),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: _openChats,
           ),
         ),
         Card(
