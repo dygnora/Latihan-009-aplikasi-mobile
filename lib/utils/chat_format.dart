@@ -42,3 +42,23 @@ String formatLabelTanggal(DateTime t, {DateTime? now}) {
 
 /// Apakah dua waktu berada di hari yang sama (untuk menyisipkan pemisah tanggal).
 bool hariSama(DateTime a, DateTime b) => _hariSama(a, b);
+
+/// Teks di bawah nama pada AppBar ruang chat:
+/// "Online", "terakhir dilihat hari ini 14:05", "terakhir dilihat kemarin 09:10",
+/// "terakhir dilihat 21/12/26", atau null jika belum pernah tercatat.
+String? formatStatusOnline({
+  required bool isOnline,
+  DateTime? lastSeenAt,
+  DateTime? now,
+}) {
+  if (isOnline) return 'Online';
+  if (lastSeenAt == null) return null;
+  now ??= DateTime.now();
+  if (_hariSama(lastSeenAt, now)) {
+    return 'terakhir dilihat hari ini ${formatJam(lastSeenAt)}';
+  }
+  if (_hariSama(lastSeenAt, now.subtract(const Duration(days: 1)))) {
+    return 'terakhir dilihat kemarin ${formatJam(lastSeenAt)}';
+  }
+  return 'terakhir dilihat ${formatWaktuDaftar(lastSeenAt, now: now)}';
+}
