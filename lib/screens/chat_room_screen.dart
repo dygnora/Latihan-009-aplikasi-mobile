@@ -7,15 +7,13 @@ import 'package:latihan_009_aplikasi_mobile/api/api_service.dart';
 import 'package:latihan_009_aplikasi_mobile/models/chat.dart';
 import 'package:latihan_009_aplikasi_mobile/notification_service.dart';
 import 'package:latihan_009_aplikasi_mobile/utils/chat_format.dart';
-import 'package:latihan_009_aplikasi_mobile/widgets/app_header_bar.dart';
 import 'package:latihan_009_aplikasi_mobile/widgets/chat_widgets.dart';
-import 'package:latihan_009_aplikasi_mobile/widgets/common_widgets.dart';
 
-/// Ruang chat (seperti layar percakapan WhatsApp).
+/// [Materi 10] Ruang chat (seperti layar percakapan WhatsApp).
 ///
 /// Pesan baru didapat dengan DUA cara:
-///   1. PUSH    — FCM "mencolek" aplikasi (type: chat / chat_read) -> ambil pesan baru
-///   2. POLLING — setiap 5 detik cek GET .../messages?after_id=... (cadangan)
+///   1. PUSH    - FCM "mencolek" aplikasi (type: chat / chat_read) -> ambil pesan baru
+///   2. POLLING - setiap 5 detik cek GET .../messages?after_id=... (cadangan)
 class ChatRoomScreen extends StatefulWidget {
   final int chatId;
   final String title;
@@ -28,7 +26,7 @@ class ChatRoomScreen extends StatefulWidget {
     this.avatarSeed = 0,
   });
 
-  /// Chat yang sedang dibuka di layar. `NotificationService` memakai ini
+  /// Chat yang sedang dibuka di layar. NotificationService memakai ini
   /// agar TIDAK memunculkan notifikasi untuk chat yang sedang dilihat.
   static int? activeChatId;
 
@@ -44,7 +42,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   final _scroll = ScrollController();
   final _random = Random();
 
-  /// Urut dari yang LAMA ke yang BARU.
+  /// Urut dari yang LAMA ke yang BARU
   final List<ChatMessage> _messages = [];
   int _deliveredUpTo = 0;
   int _readUpTo = 0;
@@ -66,21 +64,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     _scroll.addListener(_onScroll);
     _pushSub = NotificationService.onForegroundMessage.listen((message) {
       final data = message.data;
-      if (data['chat_id'] == '${widget.chatId}') {
-        if (data['type'] == 'chat_read') {
-          final lastRead = int.tryParse('${data['last_read_message_id'] ?? ''}');
-          if (lastRead != null && mounted) {
-            setState(() {
-              if (lastRead > _readUpTo) _readUpTo = lastRead;
-              if (lastRead > _deliveredUpTo) _deliveredUpTo = lastRead;
-            });
-          } else {
-            _fetchNew();
-          }
-        } else {
-          _fetchNew();
-        }
-      }
+      if (data['chat_id'] == '${widget.chatId}') _fetchNew();
     });
     _loadInitial();
   }
@@ -98,7 +82,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     super.dispose();
   }
 
-  /// Hentikan polling saat aplikasi ke background, lanjutkan lagi saat dibuka kembali.
+  /// Hentikan polling saat aplikasi ke background (hemat baterai & kuota),
+  /// lanjutkan lagi saat aplikasi dibuka kembali.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
@@ -106,9 +91,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       _fetchNew();
       _startPolling();
     } else if (state == AppLifecycleState.paused) {
-      if (ChatRoomScreen.activeChatId == widget.chatId) {
-        ChatRoomScreen.activeChatId = null;
-      }
+      ChatRoomScreen.activeChatId = null; // di background -> notifikasi boleh muncul
       _pollTimer?.cancel();
     }
   }
@@ -118,7 +101,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     _pollTimer = Timer.periodic(_pollInterval, (_) => _fetchNew());
   }
 
-  // ------------------------------------------------------------------ DATA
+  // --------------------------------------------------------------- DATA
 
   /// Pertama kali dibuka: ambil 30 pesan terbaru.
   Future<void> _loadInitial() async {
@@ -151,7 +134,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     }
   }
 
-  /// Dibuka dari notifikasi saat aplikasi MATI -> tunggu sesi Firebase dipulihkan.
+  /// Dibuka dari notifikasi saat aplikasi MATI -> sesi login mungkin belum siap.
   Future<void> _waitForLogin() async {
     if (FirebaseAuth.instance.currentUser != null) return;
     await FirebaseAuth.instance
@@ -173,10 +156,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     if (_fetching || _loading || !mounted) return;
     _fetching = true;
     try {
-      final page = await ApiService.getMessages(
-        widget.chatId,
-        afterId: _lastServerId,
-      );
+      final page =
+          await ApiService.getMessages(widget.chatId, afterId: _lastServerId);
       if (!mounted) return;
       var adaPesanMasuk = false;
       setState(() {
@@ -194,8 +175,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     }
   }
 
-  /// Masukkan pesan dari server ke daftar. Jika pesan masih "sedang dikirim"
-  /// (`client_id` sama), GANTI agar tidak dobel. Mengembalikan true jika pesan baru.
+  /// Masukkan pesan dari server ke daftar. Jika pesan itu adalah pesan kita
+  /// yang masih "sedang dikirim" (client_id sama), GANTI - jangan dobel.
+  /// Mengembalikan true jika pesan benar-benar baru.
   bool _mergeFromServer(ChatMessage m) {
     if (_messages.any((x) => x.id == m.id)) return false;
     final i = _messages.indexWhere(
@@ -211,6 +193,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
 
   /// Scroll ke atas -> muat pesan yang lebih lama.
   void _onScroll() {
+    // ListView dibalik (reverse), jadi "atas" = maxScrollExtent
     if (_scroll.position.pixels > _scroll.position.maxScrollExtent - 200) {
       _loadOlder();
     }
@@ -246,7 +229,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     }
   }
 
-  // ------------------------------------------------------------------ KIRIM
+  // --------------------------------------------------------------- KIRIM
 
   String _newClientId() =>
       '${DateTime.now().microsecondsSinceEpoch}-${_random.nextInt(1 << 32)}';
@@ -256,6 +239,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     if (text.isEmpty) return;
     _input.clear();
 
+    // 1. Tampilkan dulu (status pending) - tidak perlu menunggu server
     final pending = ChatMessage.pending(
       conversationId: widget.chatId,
       body: text,
@@ -266,6 +250,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     await _deliver(pending);
   }
 
+  /// 2. Kirim ke server. Berhasil -> ganti dengan versi server. Gagal -> status failed.
   Future<void> _deliver(ChatMessage pending) async {
     try {
       final saved = await ApiService.sendMessage(
@@ -281,7 +266,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         if (i >= 0) {
           _messages[i] = saved;
         } else {
-          _mergeFromServer(saved);
+          _mergeFromServer(saved); // sudah keburu masuk lewat polling
         }
       });
     } on ApiException catch (e) {
@@ -298,6 +283,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     }
   }
 
+  /// Kirim ulang pesan gagal dengan client_id YANG SAMA -> server tidak membuat dobel.
   void _retry(ChatMessage failed) {
     final again = failed.copyWith(localStatus: MessageStatus.sending);
     setState(() {
@@ -321,24 +307,12 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
-      backgroundColor: isDark ? ChatColors.darkBackground : ChatColors.background,
+      backgroundColor: ChatColors.background,
       appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leadingWidth: 58,
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 12),
-          child: Center(
-            child: AppBarActionButton(
-              tooltip: 'Kembali',
-              icon: const Icon(Icons.arrow_back_rounded),
-              onPressed: () => Navigator.of(context).maybePop(),
-            ),
-          ),
-        ),
-        titleSpacing: 6,
-        centerTitle: false,
+        backgroundColor: ChatColors.primary,
+        foregroundColor: Colors.white,
+        titleSpacing: 0,
         title: Row(
           children: [
             ChatAvatar(
@@ -348,39 +322,16 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(
-                widget.title,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+              child: Text(widget.title, overflow: TextOverflow.ellipsis),
             ),
           ],
         ),
-        actions: const [
-          Center(child: ThemeToggleButton()),
-          SizedBox(width: 14),
-        ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Divider(
-            height: 1,
-            thickness: 1,
-            color: isDark
-                ? Colors.amber.shade900.withAlpha(90)
-                : Colors.amber.shade200.withAlpha(170),
-          ),
-        ),
       ),
-      body: ResponsiveBody(
-        child: Column(
-          children: [
-            Expanded(child: _buildMessages()),
-            _buildInput(isDark),
-          ],
-        ),
+      body: Column(
+        children: [
+          Expanded(child: _buildMessages()),
+          _buildInput(),
+        ],
       ),
     );
   }
@@ -388,17 +339,34 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   Widget _buildMessages() {
     if (_loading) return const Center(child: CircularProgressIndicator());
     if (_error != null) {
-      return ErrorStateView(message: _error!, onRetry: _loadInitial);
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(_error!, textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              ElevatedButton(
+                onPressed: _loadInitial,
+                child: const Text('Coba lagi'),
+              ),
+            ],
+          ),
+        ),
+      );
     }
     if (_messages.isEmpty) {
       return const Center(
         child: Text(
-          'Belum ada pesan.\nSapa duluan!',
+          'Belum ada pesan.\nSapa duluan! 👋',
           textAlign: TextAlign.center,
         ),
       );
     }
 
+    // Susun baris: pemisah tanggal + gelembung, lalu dibalik
+    // (ListView reverse: true -> pesan terbaru menempel di bawah, seperti WhatsApp)
     final rows = <Widget>[];
     for (var i = 0; i < _messages.length; i++) {
       final m = _messages[i];
@@ -435,24 +403,19 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     );
   }
 
-  Widget _buildInput(bool isDark) {
+  Widget _buildInput() {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+        padding: const EdgeInsets.fromLTRB(6, 4, 6, 6),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Expanded(
               child: Container(
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF1E1B16) : Colors.white,
+                  color: Colors.white,
                   borderRadius: BorderRadius.circular(24),
-                  border: Border.all(
-                    color: isDark
-                        ? Colors.amber.shade800.withAlpha(110)
-                        : Colors.amber.shade200,
-                  ),
                 ),
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: TextField(
@@ -464,21 +427,18 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                   decoration: const InputDecoration(
                     hintText: 'Ketik pesan',
                     border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    filled: false,
                     counterText: '',
                   ),
                 ),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: 6),
             FloatingActionButton.small(
               heroTag: 'send',
-              backgroundColor: Colors.amber.shade700,
+              backgroundColor: ChatColors.primary,
               foregroundColor: Colors.white,
               onPressed: _send,
-              child: const Icon(Icons.send_rounded),
+              child: const Icon(Icons.send),
             ),
           ],
         ),

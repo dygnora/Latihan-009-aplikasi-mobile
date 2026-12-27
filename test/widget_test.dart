@@ -4,8 +4,7 @@ import 'package:latihan_009_aplikasi_mobile/models/app_notification.dart';
 import 'package:latihan_009_aplikasi_mobile/models/user_profile.dart';
 import 'package:latihan_009_aplikasi_mobile/notification_detail_screen.dart';
 import 'package:latihan_009_aplikasi_mobile/screens/login_screen.dart';
-import 'package:latihan_009_aplikasi_mobile/theme_controller.dart';
-import 'package:latihan_009_aplikasi_mobile/widgets/app_header_bar.dart';
+import 'package:latihan_009_aplikasi_mobile/widgets/chat_widgets.dart';
 
 void main() {
   group('UserProfile.fromJson', () {
@@ -63,35 +62,12 @@ void main() {
     expect(map['image'], 'https://picsum.photos/600/300');
   });
 
-  group('UI & Theme Widgets', () {
-    testWidgets('ThemeToggleButton beralih antara mode siang dan malam',
-        (tester) async {
-      ThemeController.mode.value = ThemeMode.light;
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light(),
-          darkTheme: AppTheme.dark(),
-          home: Scaffold(
-            appBar: AppBar(actions: const [ThemeToggleButton()]),
-          ),
-        ),
-      );
-
-      expect(find.byIcon(Icons.dark_mode), findsOneWidget);
-      await tester.tap(find.byType(ThemeToggleButton));
-      await tester.pumpAndSettle();
-
-      expect(ThemeController.isDark, isTrue);
-      expect(find.byIcon(Icons.light_mode), findsOneWidget);
-      ThemeController.mode.value = ThemeMode.light;
-    });
-
+  group('UI Widgets', () {
     testWidgets('NotificationDetailScreen merender judul, body, dan payload',
         (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light(),
-          home: const NotificationDetailScreen(
+        const MaterialApp(
+          home: NotificationDetailScreen(
             data: {
               'title': 'Pengumuman UTS',
               'body': 'Jadwal sudah terbit',
@@ -101,59 +77,37 @@ void main() {
         ),
       );
 
+      expect(find.text('Detail Notifikasi'), findsOneWidget);
       expect(find.text('Pengumuman UTS'), findsOneWidget);
       expect(find.text('Jadwal sudah terbit'), findsOneWidget);
       expect(find.text('kategori'), findsOneWidget);
       expect(find.text('akademik'), findsOneWidget);
     });
 
-    testWidgets('LoginScreen merender form, animasi, dan toggle password',
+    testWidgets('LoginScreen merender form dan toggle password',
         (tester) async {
       await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light(),
-          home: const LoginScreen(),
+        const MaterialApp(
+          home: LoginScreen(),
         ),
       );
-      await tester.pump(const Duration(milliseconds: 950));
 
       expect(find.text('Selamat Datang'), findsOneWidget);
-      expect(find.text('Login'), findsOneWidget);
+      expect(find.text('Login'), findsNWidgets(2));
       expect(find.byIcon(Icons.visibility_off), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.visibility_off));
-      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump();
 
       expect(find.byIcon(Icons.visibility), findsOneWidget);
     });
 
-    testWidgets('AppHeaderBar menampilkan judul, subtitle, dan aksi pill',
-        (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light(),
-          home: Scaffold(
-            appBar: AppHeaderBar(
-              title: 'Dashboard',
-              subtitle: 'Akun & Notifikasi',
-              leadingIcon: Icons.notifications_active_rounded,
-              centerTitle: false,
-              actions: [
-                AppBarActionButton(
-                  tooltip: 'Notif',
-                  icon: const Icon(Icons.notifications_rounded),
-                  onPressed: () {},
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-
-      expect(find.text('Dashboard'), findsOneWidget);
-      expect(find.text('Akun & Notifikasi'), findsOneWidget);
-      expect(find.byIcon(Icons.notifications_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.dark_mode), findsOneWidget);
+    test('ChatColors memakai palet hijau WhatsApp sesuai acuan', () {
+      expect(ChatColors.primary, const Color(0xFF075E54));
+      expect(ChatColors.accent, const Color(0xFF25D366));
+      expect(ChatColors.background, const Color(0xFFECE5DD));
+      expect(ChatColors.myBubble, const Color(0xFFDCF8C6));
+      expect(ChatColors.readTick, const Color(0xFF34B7F1));
     });
   });
 }

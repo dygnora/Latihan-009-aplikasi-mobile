@@ -2,28 +2,16 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Kartu untuk menampilkan FCM Token beserta tombol salin ke clipboard.
-class FcmTokenCard extends StatefulWidget {
+/// Kartu untuk menampilkan FCM Token + tombol salin.
+/// Token ini yang nanti ditempel di Postman.
+class FcmTokenCard extends StatelessWidget {
   const FcmTokenCard({super.key});
-
-  @override
-  State<FcmTokenCard> createState() => _FcmTokenCardState();
-}
-
-class _FcmTokenCardState extends State<FcmTokenCard> {
-  late final Future<String?> _tokenFuture;
-
-  @override
-  void initState() {
-    super.initState();
-    // ignore: deprecated_member_use
-    _tokenFuture = FirebaseMessaging.instance.getToken();
-  }
 
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<String?>(
-      future: _tokenFuture,
+      // ignore: deprecated_member_use
+      future: FirebaseMessaging.instance.getToken(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Padding(
@@ -33,7 +21,7 @@ class _FcmTokenCardState extends State<FcmTokenCard> {
         }
         final token = snapshot.data ?? 'Token tidak tersedia';
         return Card(
-          margin: const EdgeInsets.only(bottom: 8),
+          elevation: 4,
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -45,9 +33,9 @@ class _FcmTokenCardState extends State<FcmTokenCard> {
                 ),
                 const SizedBox(height: 8),
                 SelectableText(token, style: const TextStyle(fontSize: 12)),
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
                 ElevatedButton.icon(
-                  icon: const Icon(Icons.copy_rounded, size: 18),
+                  icon: const Icon(Icons.copy),
                   label: const Text('Salin Token'),
                   onPressed: () {
                     Clipboard.setData(ClipboardData(text: token));

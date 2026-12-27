@@ -4,11 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:latihan_009_aplikasi_mobile/api/api_service.dart';
 import 'package:latihan_009_aplikasi_mobile/models/chat.dart';
 import 'package:latihan_009_aplikasi_mobile/screens/chat_room_screen.dart';
-import 'package:latihan_009_aplikasi_mobile/widgets/app_header_bar.dart';
 import 'package:latihan_009_aplikasi_mobile/widgets/chat_widgets.dart';
-import 'package:latihan_009_aplikasi_mobile/widgets/common_widgets.dart';
 
-/// Pilih kontak untuk memulai chat (`GET /api/me/contacts`).
+/// [Materi 10] Pilih kontak untuk memulai chat -> GET /api/me/contacts
 class ContactsScreen extends StatefulWidget {
   const ContactsScreen({super.key});
 
@@ -45,8 +43,10 @@ class _ContactsScreenState extends State<ContactsScreen> {
     if (_opening) return;
     setState(() => _opening = true);
     try {
+      // POST /api/me/chats - dapat id chat (lama atau baru)
       final chat = await ApiService.openChat(user.id);
       if (!mounted) return;
+      // pushReplacement: tombol kembali dari ruang chat langsung ke daftar chat
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
@@ -60,88 +60,74 @@ class _ContactsScreenState extends State<ContactsScreen> {
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _opening = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const AppHeaderBar(
-        title: 'Pilih Kontak',
-        subtitle: 'Mulai percakapan baru',
+      appBar: AppBar(
+        backgroundColor: ChatColors.primary,
+        foregroundColor: Colors.white,
+        title: const Text('Pilih kontak'),
       ),
-      body: ResponsiveBody(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: TextField(
-                onChanged: _onSearch,
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.search_rounded),
-                  hintText: 'Cari nama, email, atau NIM',
-                  isDense: true,
-                ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: TextField(
+              onChanged: _onSearch,
+              decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.search),
+                hintText: 'Cari nama, email, atau NIM',
+                border: OutlineInputBorder(),
+                isDense: true,
               ),
             ),
-            if (_opening) const LinearProgressIndicator(),
-            Expanded(
-              child: FutureBuilder<List<ChatUser>>(
-                future: _future,
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-                  if (snapshot.hasError) {
-                    return ErrorStateView(
-                      message: snapshot.error.toString(),
-                      onRetry: () => setState(
-                        () => _future = ApiService.getContacts(),
-                      ),
+          ),
+          if (_opening) const LinearProgressIndicator(),
+          Expanded(
+            child: FutureBuilder<List<ChatUser>>(
+              future: _future,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (snapshot.hasError) {
+                  return Center(child: Text(snapshot.error.toString()));
+                }
+                final users = snapshot.data!;
+                if (users.isEmpty) {
+                  return const Center(child: Text('Kontak tidak ditemukan'));
+                }
+                return ListView.builder(
+                  itemCount: users.length,
+                  itemBuilder: (_, i) {
+                    final u = users[i];
+                    final info = [u.nim, u.prodi]
+                        .whereType<String>()
+                        .where((s) => s.trim().isNotEmpty)
+                        .join(' • ');
+                    return ListTile(
+                      leading: ChatAvatar(name: u.displayName, seed: u.id),
+                      title: Text(u.displayName),
+                      subtitle: Text(info.isEmpty ? u.email : info),
+                      trailing: u.role == 'mahasiswa'
+                          ? null
+                          : Chip(
+                              label: Text(u.role),
+                              visualDensity: VisualDensity.compact,
+                            ),
+                      onTap: () => _start(u),
                     );
-                  }
-                  final users = snapshot.data!;
-                  if (users.isEmpty) {
-                    return const Center(child: Text('Kontak tidak ditemukan'));
-                  }
-                  return ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
-                    itemCount: users.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 8),
-                    itemBuilder: (_, i) {
-                      final u = users[i];
-                      final info = [u.nim, u.prodi]
-                          .whereType<String>()
-                          .where((s) => s.trim().isNotEmpty)
-                          .join(' • ');
-                      return Card(
-                        margin: EdgeInsets.zero,
-                        child: ListTile(
-                          leading: ChatAvatar(name: u.displayName, seed: u.id),
-                          title: Text(
-                            u.displayName,
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                          subtitle: Text(info.isEmpty ? u.email : info),
-                          trailing: u.role == 'mahasiswa'
-                              ? null
-                              : Chip(
-                                  label: Text(u.role),
-                                  visualDensity: VisualDensity.compact,
-                                ),
-                          onTap: () => _start(u),
-                        ),
-                      );
-                    },
-                  );
-                },
-              ),
+                  },
+                );
+              },
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

@@ -7,11 +7,9 @@ import 'package:latihan_009_aplikasi_mobile/notification_service.dart';
 import 'package:latihan_009_aplikasi_mobile/screens/chat_room_screen.dart';
 import 'package:latihan_009_aplikasi_mobile/screens/contacts_screen.dart';
 import 'package:latihan_009_aplikasi_mobile/utils/chat_format.dart';
-import 'package:latihan_009_aplikasi_mobile/widgets/app_header_bar.dart';
 import 'package:latihan_009_aplikasi_mobile/widgets/chat_widgets.dart';
-import 'package:latihan_009_aplikasi_mobile/widgets/common_widgets.dart';
 
-/// Daftar percakapan (`GET /api/me/chats`).
+/// [Materi 10] Daftar percakapan -> GET /api/me/chats
 /// Diperbarui saat: dibuka, tarik-ke-bawah, ada push chat, dan setiap 10 detik.
 class ChatListScreen extends StatefulWidget {
   const ChatListScreen({super.key});
@@ -69,7 +67,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
         ),
       ),
     );
-    _load();
+    _load(); // jumlah belum dibaca berubah setelah chat dibuka
   }
 
   Future<void> _newChat() async {
@@ -82,64 +80,63 @@ class _ChatListScreenState extends State<ChatListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final unread = _data?.totalUnread ?? 0;
     return Scaffold(
-      appBar: AppHeaderBar(
-        title: 'Chat',
-        subtitle: _data == null
-            ? null
-            : (unread > 0 ? '$unread pesan belum dibaca' : 'Semua sudah dibaca'),
+      appBar: AppBar(
+        backgroundColor: ChatColors.primary,
+        foregroundColor: Colors.white,
+        title: const Text('Chat'),
       ),
-      body: ResponsiveBody(
-        child: RefreshIndicator(
-          onRefresh: _load,
-          child: _buildBody(),
-        ),
-      ),
+      body: RefreshIndicator(onRefresh: _load, child: _buildBody()),
       floatingActionButton: FloatingActionButton(
-        backgroundColor: Colors.amber.shade700,
+        backgroundColor: ChatColors.accent,
         foregroundColor: Colors.white,
         tooltip: 'Chat baru',
         onPressed: _newChat,
-        child: const Icon(Icons.chat_rounded),
+        child: const Icon(Icons.chat),
       ),
     );
   }
 
   Widget _buildBody() {
+    // ListView agar RefreshIndicator tetap bisa ditarik walau isinya pesan error
     if (_data == null && _error == null) {
       return const Center(child: CircularProgressIndicator());
     }
     if (_data == null) {
       return ListView(
         children: [
-          const SizedBox(height: 80),
-          ErrorStateView(message: _error!, onRetry: _load),
+          const SizedBox(height: 120),
+          const Icon(Icons.cloud_off, size: 64, color: Colors.grey),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(_error!, textAlign: TextAlign.center),
+          ),
+          Center(
+            child: ElevatedButton(
+              onPressed: _load,
+              child: const Text('Coba lagi'),
+            ),
+          ),
         ],
       );
     }
     final items = _data!.items;
     if (items.isEmpty) {
       return ListView(
-        children: [
-          const SizedBox(height: 120),
-          Icon(
-            Icons.forum_outlined,
-            size: 72,
-            color: Theme.of(context).colorScheme.primary,
-          ),
-          const SizedBox(height: 12),
-          const Text(
-            'Belum ada percakapan.\nTekan tombol chat untuk mulai.',
+        children: const [
+          SizedBox(height: 120),
+          Icon(Icons.forum_outlined, size: 72, color: Colors.grey),
+          SizedBox(height: 12),
+          Text(
+            'Belum ada percakapan.\nTekan tombol hijau untuk mulai chat.',
             textAlign: TextAlign.center,
           ),
         ],
       );
     }
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 80),
       itemCount: items.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 8),
+      separatorBuilder: (_, _) => const Divider(height: 1, indent: 80),
       itemBuilder: (_, i) => _tile(items[i]),
     );
   }
@@ -148,70 +145,60 @@ class _ChatListScreenState extends State<ChatListScreen> {
     final last = c.lastMessage;
     final unread = c.unreadCount > 0;
     final status = c.lastMessageStatus;
-    final colorScheme = Theme.of(context).colorScheme;
 
-    return Card(
-      margin: EdgeInsets.zero,
-      child: ListTile(
-        onTap: () => _open(c),
-        leading: ChatAvatar(name: c.title, seed: c.peer?.id ?? c.id),
-        title: Text(
-          c.title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
-        subtitle: Row(
-          children: [
-            if (status != null) ...[
-              StatusTick(status: status),
-              const SizedBox(width: 4),
-            ],
-            Expanded(
-              child: Text(
-                last?.body ?? '',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontWeight: unread ? FontWeight.w600 : FontWeight.normal,
-                ),
+    return ListTile(
+      onTap: () => _open(c),
+      leading: ChatAvatar(name: c.title, seed: c.peer?.id ?? c.id),
+      title: Text(
+        c.title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+      subtitle: Row(
+        children: [
+          if (status != null) ...[
+            StatusTick(status: status),
+            const SizedBox(width: 3),
+          ],
+          Expanded(
+            child: Text(
+              last?.body ?? '',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontWeight: unread ? FontWeight.w600 : FontWeight.normal,
               ),
             ),
-          ],
-        ),
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            if (last != null)
-              Text(
-                formatWaktuDaftar(last.createdAt),
-                style: TextStyle(
-                  fontSize: 12,
-                  color: unread
-                      ? colorScheme.primary
-                      : colorScheme.onSurfaceVariant,
-                ),
+          ),
+        ],
+      ),
+      trailing: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          if (last != null)
+            Text(
+              formatWaktuDaftar(last.createdAt),
+              style: TextStyle(
+                fontSize: 12,
+                color: unread ? ChatColors.accent : Colors.grey,
               ),
-            const SizedBox(height: 4),
-            if (unread)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                decoration: BoxDecoration(
-                  color: Colors.amber.shade700,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  '${c.unreadCount}',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+            ),
+          const SizedBox(height: 4),
+          if (unread)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              decoration: BoxDecoration(
+                color: ChatColors.accent,
+                borderRadius: BorderRadius.circular(12),
               ),
-          ],
-        ),
+              child: Text(
+                '${c.unreadCount}',
+                style: const TextStyle(color: Colors.white, fontSize: 12),
+              ),
+            ),
+        ],
       ),
     );
   }

@@ -2,17 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:latihan_009_aplikasi_mobile/models/chat.dart';
 import 'package:latihan_009_aplikasi_mobile/utils/chat_format.dart';
 
-/// Palet warna chat bernuansa Amber Day/Night yang tetap kompatibel dengan `ChatColors`.
+/// [Materi 10] Widget kecil yang dipakai beberapa halaman chat.
+
+/// Warna khas WhatsApp
 class ChatColors {
   ChatColors._();
 
-  static const primary = Color(0xFFFFA000); // amber.shade700
-  static const accent = Color(0xFFFF8F00); // amber.shade800
-  static const background = Color(0xFFFFF8E8); // latar chat siang
-  static const darkBackground = Color(0xFF14120E); // latar chat malam
-  static const myBubble = Color(0xFFFFECB3); // gelembung pesan kita (siang)
-  static const myDarkBubble = Color(0xFF4A3512); // gelembung pesan kita (malam)
-  static const readTick = Color(0xFF1E88E5); // centang dua biru
+  static const primary = Color(0xFF075E54); // hijau tua (AppBar)
+  static const accent = Color(0xFF25D366); // hijau terang (badge, tombol)
+  static const background = Color(0xFFECE5DD); // latar ruang chat
+  static const myBubble = Color(0xFFDCF8C6); // gelembung pesan kita
+  static const readTick = Color(0xFF34B7F1); // centang biru
 }
 
 /// Avatar bulat berisi huruf pertama nama, warnanya tetap per user.
@@ -29,13 +29,13 @@ class ChatAvatar extends StatelessWidget {
   });
 
   static const _colors = [
-    Colors.amber,
-    Colors.deepOrange,
     Colors.teal,
     Colors.indigo,
+    Colors.orange,
     Colors.purple,
     Colors.blueGrey,
     Colors.pink,
+    Colors.green,
     Colors.brown,
   ];
 
@@ -66,23 +66,21 @@ class StatusTick extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final mutedColor = isDark ? Colors.grey.shade400 : Colors.grey.shade600;
     return switch (status) {
       MessageStatus.sending =>
-        Icon(Icons.access_time, size: size - 2, color: mutedColor),
+        Icon(Icons.access_time, size: size - 2, color: Colors.grey),
       MessageStatus.failed =>
         Icon(Icons.error_outline, size: size, color: Colors.red),
-      MessageStatus.sent => Icon(Icons.done, size: size, color: mutedColor),
+      MessageStatus.sent => Icon(Icons.done, size: size, color: Colors.grey),
       MessageStatus.delivered =>
-        Icon(Icons.done_all, size: size, color: mutedColor),
+        Icon(Icons.done_all, size: size, color: Colors.grey),
       MessageStatus.read =>
         Icon(Icons.done_all, size: size, color: ChatColors.readTick),
     };
   }
 }
 
-/// Gelembung satu pesan. Pesan kita di kanan, pesan lawan di kiri.
+/// Gelembung satu pesan. Pesan kita di kanan (hijau), pesan lawan di kiri (putih).
 class MessageBubble extends StatelessWidget {
   final ChatMessage message;
   final MessageStatus? status; // hanya untuk pesan kita
@@ -97,45 +95,28 @@ class MessageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final mine = message.isMine;
-
-    final bubbleColor = mine
-        ? (isDark ? ChatColors.myDarkBubble : ChatColors.myBubble)
-        : (isDark ? const Color(0xFF231F19) : Colors.white);
-    final textColor = isDark ? Colors.white : Colors.black87;
-    final timeColor = isDark ? Colors.grey.shade300 : Colors.black54;
-
     final bubble = Container(
       constraints: BoxConstraints(
         maxWidth: MediaQuery.of(context).size.width * 0.78,
       ),
       margin: EdgeInsets.only(
-        top: 3,
-        bottom: 3,
-        left: mine ? 48 : 10,
-        right: mine ? 10 : 48,
+        top: 2,
+        bottom: 2,
+        left: mine ? 48 : 8,
+        right: mine ? 8 : 48,
       ),
-      padding: const EdgeInsets.fromLTRB(12, 8, 10, 6),
+      padding: const EdgeInsets.fromLTRB(10, 6, 8, 4),
       decoration: BoxDecoration(
-        color: bubbleColor,
+        color: mine ? ChatColors.myBubble : Colors.white,
         borderRadius: BorderRadius.only(
-          topLeft: const Radius.circular(14),
-          topRight: const Radius.circular(14),
-          bottomLeft: Radius.circular(mine ? 14 : 2),
-          bottomRight: Radius.circular(mine ? 2 : 14),
+          topLeft: const Radius.circular(10),
+          topRight: const Radius.circular(10),
+          bottomLeft: Radius.circular(mine ? 10 : 0),
+          bottomRight: Radius.circular(mine ? 0 : 10),
         ),
-        border: Border.all(
-          color: isDark
-              ? Colors.amber.shade900.withAlpha(mine ? 130 : 70)
-              : Colors.amber.shade200.withAlpha(mine ? 180 : 100),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withAlpha(isDark ? 45 : 15),
-            blurRadius: 2,
-            offset: const Offset(0, 1),
-          ),
+        boxShadow: const [
+          BoxShadow(color: Colors.black12, blurRadius: 1, offset: Offset(0, 1)),
         ],
       ),
       child: Column(
@@ -144,32 +125,26 @@ class MessageBubble extends StatelessWidget {
         children: [
           Align(
             alignment: Alignment.centerLeft,
-            child: Text(
-              message.body,
-              style: TextStyle(fontSize: 15, color: textColor, height: 1.35),
-            ),
+            child: Text(message.body, style: const TextStyle(fontSize: 15.5)),
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: 2),
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 formatJam(message.createdAt),
-                style: TextStyle(fontSize: 11, color: timeColor),
+                style: const TextStyle(fontSize: 11, color: Colors.black54),
               ),
               if (mine && status != null) ...[
-                const SizedBox(width: 4),
+                const SizedBox(width: 3),
                 StatusTick(status: status!),
               ],
             ],
           ),
           if (status == MessageStatus.failed)
-            const Padding(
-              padding: EdgeInsets.only(top: 2),
-              child: Text(
-                'Gagal terkirim. Ketuk untuk kirim ulang.',
-                style: TextStyle(fontSize: 11, color: Colors.red),
-              ),
+            const Text(
+              'Gagal terkirim. Ketuk untuk kirim ulang.',
+              style: TextStyle(fontSize: 11, color: Colors.red),
             ),
         ],
       ),
@@ -192,29 +167,17 @@ class DateChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Center(
       child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+        margin: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         decoration: BoxDecoration(
-          color: isDark
-              ? const Color(0xFF2B241A)
-              : Colors.amber.shade100.withAlpha(200),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isDark
-                ? Colors.amber.shade800.withAlpha(110)
-                : Colors.amber.shade300.withAlpha(140),
-          ),
+          color: const Color(0xFFE1F2FB),
+          borderRadius: BorderRadius.circular(8),
         ),
         child: Text(
           formatLabelTanggal(date),
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-            color: isDark ? Colors.amber.shade200 : Colors.amber.shade900,
-          ),
+          style: const TextStyle(fontSize: 12, color: Colors.black87),
         ),
       ),
     );
