@@ -7,6 +7,10 @@ import 'package:latihan_009_aplikasi_mobile/screens/login_screen.dart';
 class AuthWrapper extends StatelessWidget {
   const AuthWrapper({super.key});
 
+  /// Penanda sementara saat [RegisterScreen] selesai membuat akun dan sedang
+  /// menyimpan `displayName` + refresh ID token sebelum Dashboard sync ke backend.
+  static Future<void>? pendingRegistration;
+
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<User?>(

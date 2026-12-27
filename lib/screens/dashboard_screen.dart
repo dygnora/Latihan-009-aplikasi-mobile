@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:latihan_009_aplikasi_mobile/api/api_service.dart';
+import 'package:latihan_009_aplikasi_mobile/auth/auth_wrapper.dart';
 import 'package:latihan_009_aplikasi_mobile/fcm_token_card.dart';
 import 'package:latihan_009_aplikasi_mobile/models/activity.dart';
 import 'package:latihan_009_aplikasi_mobile/models/app_notification.dart';
@@ -67,6 +68,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<UserProfile> _syncWithBackend() async {
+    if (AuthWrapper.pendingRegistration != null) {
+      await AuthWrapper.pendingRegistration;
+    }
     final profile = await ApiService.login();
 
     // Daftarkan device. Jika gagal, profil tetap ditampilkan.

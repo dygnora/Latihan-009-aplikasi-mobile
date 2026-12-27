@@ -4,6 +4,7 @@ import 'package:latihan_009_aplikasi_mobile/models/app_notification.dart';
 import 'package:latihan_009_aplikasi_mobile/models/user_profile.dart';
 import 'package:latihan_009_aplikasi_mobile/notification_detail_screen.dart';
 import 'package:latihan_009_aplikasi_mobile/screens/login_screen.dart';
+import 'package:latihan_009_aplikasi_mobile/screens/register_screen.dart';
 import 'package:latihan_009_aplikasi_mobile/widgets/chat_widgets.dart';
 
 void main() {
@@ -84,7 +85,7 @@ void main() {
       expect(find.text('akademik'), findsOneWidget);
     });
 
-    testWidgets('LoginScreen merender form dan toggle password',
+    testWidgets('LoginScreen merender form, tombol daftar, dan toggle password',
         (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
@@ -94,12 +95,59 @@ void main() {
 
       expect(find.text('Selamat Datang'), findsOneWidget);
       expect(find.text('Login'), findsNWidgets(2));
+      expect(find.text('Belum punya akun? Daftar'), findsOneWidget);
       expect(find.byIcon(Icons.visibility_off), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.visibility_off));
       await tester.pump();
 
       expect(find.byIcon(Icons.visibility), findsOneWidget);
+
+      await tester.tap(find.text('Belum punya akun? Daftar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Daftar Akun'), findsOneWidget);
+      expect(find.text('Buat Akun Baru'), findsOneWidget);
+    });
+
+    testWidgets('RegisterScreen memvalidasi form kosong & konfirmasi password',
+        (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: RegisterScreen(),
+        ),
+      );
+
+      await tester.ensureVisible(find.text('Daftar'));
+      await tester.tap(find.text('Daftar'));
+      await tester.pump();
+
+      expect(find.text('Nama lengkap wajib diisi'), findsOneWidget);
+      expect(find.text('Email wajib diisi'), findsOneWidget);
+      expect(find.text('Password minimal 6 karakter'), findsOneWidget);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Nama Lengkap'),
+        'Sari Dewi',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Email'),
+        'sari@example.com',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Password'),
+        '123456',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Konfirmasi Password'),
+        'abcdef',
+      );
+
+      await tester.ensureVisible(find.text('Daftar'));
+      await tester.tap(find.text('Daftar'));
+      await tester.pump();
+
+      expect(find.text('Konfirmasi password tidak cocok'), findsOneWidget);
     });
 
     test('ChatColors memakai palet hijau WhatsApp sesuai acuan', () {
