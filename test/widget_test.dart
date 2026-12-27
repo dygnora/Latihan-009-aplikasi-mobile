@@ -103,11 +103,12 @@ void main() {
     });
 
     test('ChatColors memakai palet hijau WhatsApp sesuai acuan', () {
-      expect(ChatColors.primary, const Color(0xFF075E54));
+      expect(ChatColors.primary, const Color(0xFF008069));
       expect(ChatColors.accent, const Color(0xFF25D366));
-      expect(ChatColors.background, const Color(0xFFECE5DD));
-      expect(ChatColors.myBubble, const Color(0xFFDCF8C6));
-      expect(ChatColors.readTick, const Color(0xFF34B7F1));
+      expect(ChatColors.fab, const Color(0xFF1DAA61));
+      expect(ChatColors.background, const Color(0xFFEFEAE2));
+      expect(ChatColors.myBubble, const Color(0xFFD9FDD3));
+      expect(ChatColors.readTick, const Color(0xFF53BDEB));
     });
   });
 }

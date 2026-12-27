@@ -61,7 +61,7 @@ class _LoginScreenState extends State<LoginScreen> {
               const Icon(
                 Icons.lock_outline,
                 size: 72,
-                color: Color(0xFF075E54),
+                color: Color(0xFF008069),
               ),
               const SizedBox(height: 16),
               const Text(
@@ -148,7 +148,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: ElevatedButton(
                   onPressed: _isLoading ? null : _login,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF075E54),
+                    backgroundColor: const Color(0xFF008069),
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),

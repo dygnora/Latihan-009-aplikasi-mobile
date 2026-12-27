@@ -151,7 +151,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     icon: const Icon(Icons.save),
                     label: const Text('Simpan'),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF075E54),
+                      backgroundColor: const Color(0xFF008069),
                       foregroundColor: Colors.white,
                       minimumSize: const Size(double.infinity, 50),
                     ),
