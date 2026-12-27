@@ -7,7 +7,9 @@ import 'package:latihan_009_aplikasi_mobile/api/api_service.dart';
 import 'package:latihan_009_aplikasi_mobile/models/chat.dart';
 import 'package:latihan_009_aplikasi_mobile/notification_service.dart';
 import 'package:latihan_009_aplikasi_mobile/utils/chat_format.dart';
+import 'package:latihan_009_aplikasi_mobile/widgets/chat_background.dart';
 import 'package:latihan_009_aplikasi_mobile/widgets/chat_widgets.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// [Materi 10] Ruang chat (seperti layar percakapan WhatsApp).
 ///
@@ -47,6 +49,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   int _deliveredUpTo = 0;
   int _readUpTo = 0;
   bool _hasMore = false;
+
+  /// Lawan bicara: nama, HP, status online (dari server, diperbarui setiap polling)
+  ChatUser? _peer;
 
   bool _loading = true;
   String? _error;
@@ -120,6 +125,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         _deliveredUpTo = page.deliveredUpTo;
         _readUpTo = page.readUpTo;
         _hasMore = page.hasMore;
+        _peer = page.peer ?? _peer;
         _loading = false;
       });
       _markRead();
@@ -166,6 +172,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         }
         _deliveredUpTo = page.deliveredUpTo;
         _readUpTo = page.readUpTo;
+        _peer = page.peer ?? _peer; // status Online ikut diperbarui
       });
       if (adaPesanMasuk) _markRead();
     } on ApiException catch (e) {
@@ -200,7 +207,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   }
 
   Future<void> _loadOlder() async {
-    if (!_hasMore || _loadingOlder || _messages.isEmpty || _messages.first.id == null) {
+    if (!_hasMore ||
+        _loadingOlder ||
+        _messages.isEmpty ||
+        _messages.first.id == null) {
       return;
     }
     setState(() => _loadingOlder = true);
@@ -293,6 +303,82 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     _deliver(again);
   }
 
+  // --------------------------------------------------------------- KONTAK
+
+  /// Buka aplikasi Telepon dengan nomor lawan bicara (tidak langsung menelepon).
+  Future<void> _call() async {
+    final phone = _peer?.phone;
+    if (phone == null || phone.isEmpty) {
+      _snack('Nomor HP ${widget.title} belum diisi di profilnya');
+      return;
+    }
+    final ok = await launchUrl(Uri(scheme: 'tel', path: phone));
+    if (!ok) _snack('Tidak bisa membuka aplikasi Telepon');
+  }
+
+  void _snack(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  /// Lembar info kontak (menu -> Info kontak)
+  void _showContact() {
+    final p = _peer;
+    showModalBottomSheet(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ChatAvatar(name: widget.title, seed: widget.avatarSeed, radius: 40),
+            const SizedBox(height: 8),
+            Text(
+              widget.title,
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+            ),
+            if (_statusText != null)
+              Text(
+                _statusText!,
+                style: const TextStyle(color: Colors.black54),
+              ),
+            const SizedBox(height: 8),
+            if (p != null) ...[
+              ListTile(
+                leading: const Icon(Icons.email_outlined),
+                title: Text(p.email),
+              ),
+              if (p.nim != null)
+                ListTile(
+                  leading: const Icon(Icons.badge_outlined),
+                  title: Text(p.nim!),
+                ),
+              if (p.prodi != null)
+                ListTile(
+                  leading: const Icon(Icons.school_outlined),
+                  title: Text(p.prodi!),
+                ),
+              ListTile(
+                leading: const Icon(Icons.phone_outlined),
+                title: Text(p.phone ?? 'Nomor HP belum diisi'),
+                onTap: p.phone == null ? null : _call,
+              ),
+            ],
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// "Online" / "terakhir dilihat ..." / null
+  String? get _statusText => _peer == null
+      ? null
+      : formatStatusOnline(
+          isOnline: _peer!.isOnline,
+          lastSeenAt: _peer!.lastSeenAt,
+        );
+
   void _scrollToBottom() {
     if (_scroll.hasClients) {
       _scroll.animateTo(
@@ -307,31 +393,68 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
 
   @override
   Widget build(BuildContext context) {
+    final status = _statusText;
     return Scaffold(
-      backgroundColor: ChatColors.background,
       appBar: AppBar(
-        backgroundColor: ChatColors.primary,
-        foregroundColor: Colors.white,
         titleSpacing: 0,
-        title: Row(
+        // Ketuk nama -> info kontak (seperti WhatsApp)
+        title: InkWell(
+          onTap: _showContact,
+          child: Row(
+            children: [
+              ChatAvatar(
+                name: widget.title,
+                seed: widget.avatarSeed,
+                radius: 18,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.title,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 18),
+                    ),
+                    if (status != null)
+                      Text(
+                        status,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Colors.white70,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Telepon',
+            icon: const Icon(Icons.call),
+            onPressed: _call,
+          ),
+          PopupMenuButton<String>(
+            onSelected: (value) =>
+                value == 'info' ? _showContact() : _loadInitial(),
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'info', child: Text('Info kontak')),
+              PopupMenuItem(value: 'reload', child: Text('Muat ulang')),
+            ],
+          ),
+        ],
+      ),
+      body: ChatBackground(
+        child: Column(
           children: [
-            ChatAvatar(
-              name: widget.title,
-              seed: widget.avatarSeed,
-              radius: 18,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(widget.title, overflow: TextOverflow.ellipsis),
-            ),
+            Expanded(child: _buildMessages()),
+            _buildInput(),
           ],
         ),
-      ),
-      body: Column(
-        children: [
-          Expanded(child: _buildMessages()),
-          _buildInput(),
-        ],
       ),
     );
   }
@@ -370,9 +493,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     final rows = <Widget>[];
     for (var i = 0; i < _messages.length; i++) {
       final m = _messages[i];
-      if (i == 0 || !hariSama(_messages[i - 1].createdAt, m.createdAt)) {
-        rows.add(DateChip(date: m.createdAt));
-      }
+      final hariBaru =
+          i == 0 || !hariSama(_messages[i - 1].createdAt, m.createdAt);
+      if (hariBaru) rows.add(DateChip(date: m.createdAt));
       rows.add(
         MessageBubble(
           message: m,
@@ -380,6 +503,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               ? m.statusWith(deliveredUpTo: _deliveredUpTo, readUpTo: _readUpTo)
               : null,
           onRetry: () => _retry(m),
+          // Ekor hanya di pesan pertama dari rangkaian pengirim yang sama
+          showTail: hariBaru || _messages[i - 1].isMine != m.isMine,
         ),
       );
     }
@@ -416,6 +541,13 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(24),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Colors.black12,
+                      blurRadius: 1,
+                      offset: Offset(0, 1),
+                    ),
+                  ],
                 ),
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: TextField(
@@ -433,12 +565,18 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               ),
             ),
             const SizedBox(width: 6),
-            FloatingActionButton.small(
-              heroTag: 'send',
-              backgroundColor: ChatColors.primary,
-              foregroundColor: Colors.white,
-              onPressed: _send,
-              child: const Icon(Icons.send),
+            SizedBox(
+              width: 48,
+              height: 48,
+              child: FloatingActionButton(
+                heroTag: 'send',
+                shape: const CircleBorder(),
+                backgroundColor: ChatColors.primary,
+                foregroundColor: Colors.white,
+                elevation: 1,
+                onPressed: _send,
+                child: const Icon(Icons.send),
+              ),
             ),
           ],
         ),

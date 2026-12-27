@@ -21,6 +21,11 @@ class ChatListScreen extends StatefulWidget {
 class _ChatListScreenState extends State<ChatListScreen> {
   ChatList? _data;
   String? _error;
+
+  /// Mode pencarian: kolom cari muncul di AppBar, daftar disaring LOKAL (tanpa request)
+  bool _searching = false;
+  final _search = TextEditingController();
+
   Timer? _pollTimer;
   StreamSubscription? _pushSub;
 
@@ -39,6 +44,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
   void dispose() {
     _pollTimer?.cancel();
     _pushSub?.cancel();
+    _search.dispose();
     super.dispose();
   }
 
@@ -82,19 +88,50 @@ class _ChatListScreenState extends State<ChatListScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: ChatColors.primary,
-        foregroundColor: Colors.white,
-        title: const Text('Chat'),
+        // Saat mencari, tombol kembali menutup pencarian (bukan keluar layar)
+        leading: _searching
+            ? IconButton(
+                icon: const Icon(Icons.arrow_back),
+                onPressed: _closeSearch,
+              )
+            : null,
+        title: _searching
+            ? TextField(
+                controller: _search,
+                autofocus: true,
+                cursorColor: Colors.white,
+                style: const TextStyle(color: Colors.white, fontSize: 18),
+                decoration: const InputDecoration(
+                  hintText: 'Cari nama atau pesan...',
+                  hintStyle: TextStyle(color: Colors.white70),
+                  border: InputBorder.none,
+                ),
+                onChanged: (_) => setState(() {}), // build ulang -> daftar tersaring
+              )
+            : const Text('Chat'),
+        actions: [
+          if (!_searching)
+            IconButton(
+              tooltip: 'Cari',
+              icon: const Icon(Icons.search),
+              onPressed: () => setState(() => _searching = true),
+            ),
+        ],
       ),
       body: RefreshIndicator(onRefresh: _load, child: _buildBody()),
       floatingActionButton: FloatingActionButton(
-        backgroundColor: ChatColors.accent,
+        backgroundColor: ChatColors.fab,
         foregroundColor: Colors.white,
         tooltip: 'Chat baru',
         onPressed: _newChat,
-        child: const Icon(Icons.chat),
+        child: const Icon(Icons.add),
       ),
     );
+  }
+
+  void _closeSearch() {
+    _search.clear();
+    setState(() => _searching = false);
   }
 
   Widget _buildBody() {
@@ -120,7 +157,19 @@ class _ChatListScreenState extends State<ChatListScreen> {
         ],
       );
     }
-    final items = _data!.items;
+    final all = _data!.items;
+    final items = all.where((c) => c.matches(_search.text)).toList();
+    if (all.isNotEmpty && items.isEmpty) {
+      return ListView(
+        children: [
+          const SizedBox(height: 120),
+          Text(
+            'Tidak ada chat yang cocok dengan "${_search.text}"',
+            textAlign: TextAlign.center,
+          ),
+        ],
+      );
+    }
     if (items.isEmpty) {
       return ListView(
         children: const [
@@ -136,7 +185,8 @@ class _ChatListScreenState extends State<ChatListScreen> {
     }
     return ListView.separated(
       itemCount: items.length,
-      separatorBuilder: (_, _) => const Divider(height: 1, indent: 80),
+      separatorBuilder: (_, _) =>
+          const Divider(height: 1, indent: 82, color: Color(0xFFEDEFF1)),
       itemBuilder: (_, i) => _tile(items[i]),
     );
   }
