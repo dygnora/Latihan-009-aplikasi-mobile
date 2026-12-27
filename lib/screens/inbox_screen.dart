@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:latihan_009_aplikasi_mobile/api/api_service.dart';
 import 'package:latihan_009_aplikasi_mobile/models/app_notification.dart';
 import 'package:latihan_009_aplikasi_mobile/notification_detail_screen.dart';
+import 'package:latihan_009_aplikasi_mobile/notification_service.dart';
 
 /// Kotak Masuk -> GET /api/me/notifications
 class InboxScreen extends StatefulWidget {
@@ -14,11 +17,33 @@ class InboxScreen extends StatefulWidget {
 class _InboxScreenState extends State<InboxScreen> {
   late Future<NotificationPage> _future;
   bool _unreadOnly = false;
+  StreamSubscription? _pushSub;
+  Timer? _pollTimer;
 
   @override
   void initState() {
     super.initState();
     _future = ApiService.getNotifications();
+    // Auto-refresh saat ada notifikasi masuk ketika aplikasi dibuka
+    _pushSub = NotificationService.onForegroundMessage.listen((message) {
+      final type = message.data['type'];
+      if (type != 'chat' && type != 'chat_read' && mounted) {
+        _reload();
+      }
+    });
+    _pollTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) {
+        if (mounted) _reload();
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _pushSub?.cancel();
+    _pollTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _reload() async {
@@ -93,7 +118,8 @@ class _InboxScreenState extends State<InboxScreen> {
               future: _future,
               builder: (context, snapshot) {
                 // 1. LOADING
-                if (snapshot.connectionState == ConnectionState.waiting) {
+                if (snapshot.connectionState == ConnectionState.waiting &&
+                    !snapshot.hasData) {
                   return const Center(child: CircularProgressIndicator());
                 }
                 // 2. ERROR

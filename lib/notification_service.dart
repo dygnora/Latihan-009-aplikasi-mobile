@@ -172,33 +172,54 @@ class NotificationService {
         ? (100000 + (int.tryParse('${message.data['chat_id']}') ?? 0))
         : fallbackId;
 
-    await _localNotif.show(
-      id: notifId,
-      title: title,
-      body: body,
-      notificationDetails: NotificationDetails(
-        android: AndroidNotificationDetails(
-          _channel.id,
-          _channel.name,
-          channelDescription: _channel.description,
-          importance: Importance.max,
-          priority: Priority.high,
-          icon: '@mipmap/ic_launcher',
-          largeIcon: bitmap,
-          styleInformation: bitmap != null
-              ? BigPictureStyleInformation(
-                  bitmap,
-                  largeIcon: bitmap,
-                  hideExpandedLargeIcon: true,
-                  showBigPictureWhenCollapsed: true,
-                  contentTitle: title,
-                  summaryText: body,
-                )
-              : null,
-        ),
-      ),
-      payload: jsonEncode(_messageToMap(message)),
+    final androidDetails = AndroidNotificationDetails(
+      _channel.id,
+      _channel.name,
+      channelDescription: _channel.description,
+      importance: Importance.max,
+      priority: Priority.high,
+      icon: '@mipmap/ic_launcher',
+      largeIcon: bitmap,
+      styleInformation: bitmap != null
+          ? BigPictureStyleInformation(
+              bitmap,
+              largeIcon: bitmap,
+              hideExpandedLargeIcon: true,
+              showBigPictureWhenCollapsed: true,
+              contentTitle: title,
+              summaryText: body,
+            )
+          : null,
     );
+
+    final payloadJson = jsonEncode(_messageToMap(message));
+    try {
+      await _localNotif.show(
+        id: notifId,
+        title: title,
+        body: body,
+        notificationDetails: NotificationDetails(android: androidDetails),
+        payload: payloadJson,
+      );
+    } catch (e) {
+      debugPrint('[FCM] Gagal tampilkan notifikasi bergambar, fallback teks: $e');
+      await _localNotif.show(
+        id: notifId,
+        title: title,
+        body: body,
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            _channel.id,
+            _channel.name,
+            channelDescription: _channel.description,
+            importance: Importance.max,
+            priority: Priority.high,
+            icon: '@mipmap/ic_launcher',
+          ),
+        ),
+        payload: payloadJson,
+      );
+    }
   }
 
   static String? _extractImageUrl(RemoteMessage message) {
@@ -216,11 +237,14 @@ class NotificationService {
     try {
       final response = await http
           .get(Uri.parse(url), headers: const {'Accept': 'image/*'})
-          .timeout(const Duration(seconds: 10));
+          .timeout(const Duration(seconds: 4));
       debugPrint(
         '[FCM] Download gambar status=${response.statusCode} bytes=${response.bodyBytes.length}',
       );
-      if (response.statusCode == 200 && response.bodyBytes.isNotEmpty) {
+      final contentType = response.headers['content-type']?.toLowerCase() ?? '';
+      if (response.statusCode == 200 &&
+          response.bodyBytes.isNotEmpty &&
+          (contentType.isEmpty || contentType.startsWith('image/'))) {
         final file = File(
           '${Directory.systemTemp.path}/fcm_img_${DateTime.now().microsecondsSinceEpoch}.img',
         );
