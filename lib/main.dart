@@ -1,11 +1,9 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
-import 'package:latihan_009_aplikasi_mobile/core/theme/app_theme.dart';
-import 'package:latihan_009_aplikasi_mobile/core/theme/theme_controller.dart';
-import 'package:latihan_009_aplikasi_mobile/features/auth/presentation/widgets/auth_wrapper.dart';
-import 'package:latihan_009_aplikasi_mobile/features/notifications/data/services/notification_service.dart';
+import 'package:latihan_009_aplikasi_mobile/auth/auth_wrapper.dart';
 import 'package:latihan_009_aplikasi_mobile/firebase_options.dart';
+import 'package:latihan_009_aplikasi_mobile/notification_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -25,21 +23,27 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<ThemeMode>(
-      valueListenable: ThemeController.mode,
-      builder: (context, themeMode, _) {
-        return MaterialApp(
-          title: 'Notification App',
-          debugShowCheckedModeBanner: false,
-          navigatorKey: navigatorKey,
-          themeMode: themeMode,
-          theme: AppTheme.light(),
-          darkTheme: AppTheme.dark(),
-          themeAnimationDuration: const Duration(milliseconds: 200),
-          themeAnimationCurve: Curves.easeInOut,
-          home: const AuthWrapper(),
-        );
-      },
+    return MaterialApp(
+      title: 'Notification App',
+      debugShowCheckedModeBanner: false,
+      navigatorKey: navigatorKey,
+      // [Materi 10] Tema hijau ala WhatsApp untuk SELURUH aplikasi
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF008069),
+          primary: const Color(0xFF008069),
+        ),
+        scaffoldBackgroundColor: const Color(0xFFF7F8FA),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFF008069), // AppBar hijau
+          foregroundColor: Colors.white, // judul & ikon putih
+        ),
+        floatingActionButtonTheme: const FloatingActionButtonThemeData(
+          backgroundColor: Color(0xFF1DAA61),
+          foregroundColor: Colors.white,
+        ),
+      ),
+      home: const AuthWrapper(),
     );
   }
 }
