@@ -12,6 +12,7 @@ import 'package:latihan_009_aplikasi_mobile/utils/chat_format.dart';
 import 'package:latihan_009_aplikasi_mobile/utils/chat_stickers.dart';
 import 'package:latihan_009_aplikasi_mobile/widgets/chat_background.dart';
 import 'package:latihan_009_aplikasi_mobile/widgets/chat_widgets.dart';
+import 'package:latihan_009_aplikasi_mobile/widgets/voice_waveform.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// [Materi 10] Ruang chat (seperti layar percakapan WhatsApp).
@@ -66,7 +67,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   bool _hasText = false;
   bool _recording = false;
   int _recordSeconds = 0;
-  double _micLevel = 0;
+  final List<double> _waveSamples = [];
   Timer? _recordTimer;
   StreamSubscription<Amplitude>? _ampSub;
 
@@ -320,13 +321,18 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
         _showStickers = false;
         _recording = true;
         _recordSeconds = 0;
-        _micLevel = 0;
+        _waveSamples.clear();
       });
       _ampSub = _voice.amplitudeStream.listen((amp) {
         if (!mounted) return;
-        // Normalisasi dBFS (-50..0) ke 0..1 untuk indikator suara masuk
-        final norm = ((amp.current + 50) / 50).clamp(0.0, 1.0);
-        setState(() => _micLevel = norm);
+        // Normalisasi dBFS (-45..0) ke 0..1 agar suara bicara jelas terlihat
+        final norm = ((amp.current + 45) / 45).clamp(0.0, 1.0);
+        setState(() {
+          _waveSamples.add(norm);
+          if (_waveSamples.length > 32) {
+            _waveSamples.removeAt(0);
+          }
+        });
       });
       _recordTimer = Timer.periodic(const Duration(seconds: 1), (_) {
         if (mounted) setState(() => _recordSeconds++);
@@ -344,7 +350,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       setState(() {
         _recording = false;
         _recordSeconds = 0;
-        _micLevel = 0;
+        _waveSamples.clear();
       });
     }
   }
@@ -358,7 +364,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     setState(() {
       _recording = false;
       _recordSeconds = 0;
-      _micLevel = 0;
+      _waveSamples.clear();
     });
     if (path == null) {
       _snack('Rekaman suara tidak tersimpan.');
@@ -668,63 +674,11 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           child: Row(
             children: [
               Expanded(
-                child: Container(
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(24),
-                    boxShadow: const [
-                      BoxShadow(
-                        color: Colors.black12,
-                        blurRadius: 1,
-                        offset: Offset(0, 1),
-                      ),
-                    ],
-                  ),
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Row(
-                    children: [
-                      Semantics(
-                        identifier: 'btn_voice_cancel',
-                        child: IconButton(
-                          tooltip: 'Batal',
-                          icon: const Icon(
-                            Icons.delete_outline,
-                            color: Colors.red,
-                          ),
-                          onPressed: _cancelVoiceRecording,
-                        ),
-                      ),
-                      Container(
-                        width: 10,
-                        height: 10,
-                        decoration: const BoxDecoration(
-                          color: Colors.red,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'Merekam  ${formatVoiceDuration(_recordSeconds)}',
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
-                          child: LinearProgressIndicator(
-                            value: _micLevel,
-                            minHeight: 6,
-                            backgroundColor: Colors.black12,
-                            color: ChatColors.primary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                child: VoiceRecordingVisualizer(
+                  samples: List.unmodifiable(_waveSamples),
+                  seconds: _recordSeconds,
+                  onCancel: _cancelVoiceRecording,
+                  activeColor: ChatColors.primary,
                 ),
               ),
               const SizedBox(width: 6),

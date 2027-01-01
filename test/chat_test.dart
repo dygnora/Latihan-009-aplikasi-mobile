@@ -7,6 +7,7 @@ import 'package:latihan_009_aplikasi_mobile/models/app_notification.dart';
 import 'package:latihan_009_aplikasi_mobile/models/chat.dart';
 import 'package:latihan_009_aplikasi_mobile/utils/chat_format.dart';
 import 'package:latihan_009_aplikasi_mobile/widgets/chat_widgets.dart';
+import 'package:latihan_009_aplikasi_mobile/widgets/voice_waveform.dart';
 
 void main() {
   group('ChatMessage', () {
@@ -363,6 +364,27 @@ void main() {
       expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
       expect(find.text('0:09'), findsOneWidget);
       expect(find.text('14:20'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('VoiceRecordingVisualizer merender timer dan gelombang suara',
+        (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Padding(
+              padding: const EdgeInsets.all(16),
+              child: VoiceRecordingVisualizer(
+                samples: const [0.1, 0.35, 0.8, 0.5, 0.95, 0.25],
+                seconds: 12,
+                onCancel: () {},
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('0:12'), findsOneWidget);
+      expect(find.byIcon(Icons.delete_outline), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
