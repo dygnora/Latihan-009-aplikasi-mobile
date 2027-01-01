@@ -11,9 +11,9 @@ class VoiceNoteService {
   /// Cek & minta izin mikrofon.
   Future<bool> hasPermission() => _recorder.hasPermission();
 
-  /// Aliran level suara mikrofon saat merekam (untuk indikator visual).
+  /// Aliran level suara mikrofon saat merekam (~12 fps untuk visualizer WA).
   Stream<Amplitude> get amplitudeStream =>
-      _recorder.onAmplitudeChanged(const Duration(milliseconds: 120));
+      _recorder.onAmplitudeChanged(const Duration(milliseconds: 80));
 
   /// Mulai merekam suara ke file `.m4a` sementara.
   /// Memakai MediaRecorder legacy + mono 44.1kHz agar stabil di semua HP Android.
