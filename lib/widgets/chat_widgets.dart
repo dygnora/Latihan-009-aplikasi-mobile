@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:latihan_009_aplikasi_mobile/models/chat.dart';
 import 'package:latihan_009_aplikasi_mobile/utils/chat_format.dart';
+import 'package:latihan_009_aplikasi_mobile/utils/chat_stickers.dart';
 
 /// [Materi 10] Widget kecil yang dipakai beberapa halaman chat.
 
@@ -158,6 +159,7 @@ class MessageBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mine = message.isMine;
+    final sticker = message.sticker;
 
     // Jam + centang di pojok kanan bawah gelembung
     final meta = Row(
@@ -165,7 +167,10 @@ class MessageBubble extends StatelessWidget {
       children: [
         Text(
           formatJam(message.createdAt),
-          style: const TextStyle(fontSize: 11, color: Colors.black54),
+          style: TextStyle(
+            fontSize: 11,
+            color: sticker != null ? Colors.white : Colors.black54,
+          ),
         ),
         if (mine && status != null) ...[
           const SizedBox(width: 3),
@@ -173,6 +178,65 @@ class MessageBubble extends StatelessWidget {
         ],
       ],
     );
+
+    if (sticker != null) {
+      final stickerBubble = Container(
+        margin: EdgeInsets.only(
+          top: showTail ? 6 : 2,
+          bottom: 2,
+          left: mine ? 56 : 14,
+          right: mine ? 14 : 56,
+        ),
+        child: Column(
+          crossAxisAlignment:
+              mine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Stack(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Image.asset(
+                    sticker.assetPath,
+                    width: 148,
+                    height: 148,
+                    fit: BoxFit.contain,
+                    semanticLabel: 'Stiker ${sticker.label}',
+                  ),
+                ),
+                Positioned(
+                  right: 4,
+                  bottom: 0,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: const Color(0x991F2C34),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: meta,
+                  ),
+                ),
+              ],
+            ),
+            if (status == MessageStatus.failed)
+              const Padding(
+                padding: EdgeInsets.only(top: 2),
+                child: Text(
+                  'Gagal terkirim. Ketuk untuk kirim ulang.',
+                  style: TextStyle(fontSize: 11, color: Colors.red),
+                ),
+              ),
+          ],
+        ),
+      );
+      return Align(
+        alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+        child: status == MessageStatus.failed
+            ? GestureDetector(onTap: onRetry, child: stickerBubble)
+            : stickerBubble,
+      );
+    }
 
     // Trik WhatsApp: di akhir teks disisipkan ruang KOSONG selebar jam+centang.
     // Teks pendek -> jam muat sebaris di kanan; teks panjang -> jam turun ke bawah.
@@ -266,6 +330,82 @@ class DateChip extends StatelessWidget {
           formatLabelTanggal(date),
           style: const TextStyle(fontSize: 12.5, color: Color(0xFF3B4A54)),
         ),
+      ),
+    );
+  }
+}
+
+/// Panel pemilih stiker WhatsApp-style di bawah kolom input chat.
+class StickerPicker extends StatelessWidget {
+  final ValueChanged<ChatSticker> onSelected;
+
+  const StickerPicker({super.key, required this.onSelected});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 256,
+      decoration: const BoxDecoration(
+        color: Color(0xFFF7F8FA),
+        border: Border(top: BorderSide(color: Color(0xFFE0E4E7))),
+      ),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.sticky_note_2_outlined,
+                  size: 18,
+                  color: ChatColors.primary,
+                ),
+                const SizedBox(width: 8),
+                const Text(
+                  'Stiker Kampus',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF3B4A54),
+                  ),
+                ),
+                const Spacer(),
+                Text(
+                  '${chatStickers.length} stiker',
+                  style: const TextStyle(fontSize: 12, color: Colors.black54),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: GridView.builder(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 4,
+                mainAxisSpacing: 10,
+                crossAxisSpacing: 10,
+              ),
+              itemCount: chatStickers.length,
+              itemBuilder: (_, i) {
+                final sticker = chatStickers[i];
+                return InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => onSelected(sticker),
+                  child: Tooltip(
+                    message: sticker.label,
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Image.asset(
+                        sticker.assetPath,
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

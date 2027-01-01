@@ -255,4 +255,60 @@ void main() {
     expect(find.byIcon(Icons.done_all), findsOneWidget);
     expect(tester.takeException(), isNull); // tidak ada error layout
   });
+
+  group('Stiker chat', () {
+    test('parseSticker & formatMessagePreview mengenali token stiker valid', () {
+      final msg = ChatMessage.fromJson({
+        'id': 99,
+        'conversation_id': 3,
+        'sender_id': 1,
+        'body': '[sticker:halo]',
+        'created_at': '2026-12-21T14:05:00',
+        'is_mine': true,
+      });
+      expect(msg.sticker?.id, 'halo');
+      expect(msg.sticker?.assetPath, 'assets/stickers/halo.png');
+      expect(msg.previewText, '🖼️ Stiker (Halo!)');
+
+      final unknown = ChatMessage.fromJson({
+        'id': 100,
+        'conversation_id': 3,
+        'sender_id': 1,
+        'body': '[sticker:tidak_ada]',
+        'created_at': '2026-12-21T14:06:00',
+        'is_mine': false,
+      });
+      expect(unknown.sticker, isNull);
+      expect(unknown.previewText, '[sticker:tidak_ada]');
+    });
+
+    testWidgets('MessageBubble merender gambar stiker tanpa overflow',
+        (tester) async {
+      final stickerMsg = ChatMessage(
+        id: 101,
+        conversationId: 1,
+        senderId: 1,
+        body: '[sticker:lari]',
+        createdAt: DateTime(2026, 12, 21, 14, 10),
+        isMine: true,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ListView(
+              children: [
+                MessageBubble(
+                  message: stickerMsg,
+                  status: MessageStatus.read,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      expect(find.byType(Image), findsOneWidget);
+      expect(find.text('14:10'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
 }

@@ -7,6 +7,7 @@ import 'package:latihan_009_aplikasi_mobile/api/api_service.dart';
 import 'package:latihan_009_aplikasi_mobile/models/chat.dart';
 import 'package:latihan_009_aplikasi_mobile/notification_service.dart';
 import 'package:latihan_009_aplikasi_mobile/utils/chat_format.dart';
+import 'package:latihan_009_aplikasi_mobile/utils/chat_stickers.dart';
 import 'package:latihan_009_aplikasi_mobile/widgets/chat_background.dart';
 import 'package:latihan_009_aplikasi_mobile/widgets/chat_widgets.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -41,6 +42,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   static const _pollInterval = Duration(seconds: 5);
 
   final _input = TextEditingController();
+  final _focusNode = FocusNode();
   final _scroll = ScrollController();
   final _random = Random();
 
@@ -57,6 +59,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   String? _error;
   bool _fetching = false;
   bool _loadingOlder = false;
+  bool _showStickers = false;
 
   Timer? _pollTimer;
   StreamSubscription? _pushSub;
@@ -67,6 +70,11 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     ChatRoomScreen.activeChatId = widget.chatId;
     WidgetsBinding.instance.addObserver(this);
     _scroll.addListener(_onScroll);
+    _focusNode.addListener(() {
+      if (_focusNode.hasFocus && _showStickers) {
+        setState(() => _showStickers = false);
+      }
+    });
     _pushSub = NotificationService.onForegroundMessage.listen((message) {
       final data = message.data;
       if (data['chat_id'] == '${widget.chatId}') _fetchNew();
@@ -83,6 +91,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     _pollTimer?.cancel();
     _pushSub?.cancel();
     _input.dispose();
+    _focusNode.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -248,7 +257,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     final text = _input.text.trim();
     if (text.isEmpty) return;
     _input.clear();
+    await _sendText(text);
+  }
 
+  Future<void> _sendSticker(ChatSticker sticker) async {
+    await _sendText(sticker.token);
+  }
+
+  Future<void> _sendText(String text) async {
     // 1. Tampilkan dulu (status pending) - tidak perlu menunggu server
     final pending = ChatMessage.pending(
       conversationId: widget.chatId,
@@ -258,6 +274,16 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     setState(() => _messages.add(pending));
     _scrollToBottom();
     await _deliver(pending);
+  }
+
+  void _toggleStickers() {
+    if (_showStickers) {
+      setState(() => _showStickers = false);
+      _focusNode.requestFocus();
+    } else {
+      FocusScope.of(context).unfocus();
+      setState(() => _showStickers = true);
+    }
   }
 
   /// 2. Kirim ke server. Berhasil -> ganti dengan versi server. Gagal -> status failed.
@@ -394,7 +420,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   @override
   Widget build(BuildContext context) {
     final status = _statusText;
-    return Scaffold(
+    return PopScope(
+      canPop: !_showStickers,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _showStickers) {
+          setState(() => _showStickers = false);
+        }
+      },
+      child: Scaffold(
       appBar: AppBar(
         titleSpacing: 0,
         // Ketuk nama -> info kontak (seperti WhatsApp)
@@ -453,9 +486,11 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
           children: [
             Expanded(child: _buildMessages()),
             _buildInput(),
+            if (_showStickers) StickerPicker(onSelected: _sendSticker),
           ],
         ),
       ),
+    ),
     );
   }
 
@@ -549,18 +584,39 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                     ),
                   ],
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: TextField(
-                  controller: _input,
-                  minLines: 1,
-                  maxLines: 5,
-                  maxLength: 2000,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
-                    hintText: 'Ketik pesan',
-                    border: InputBorder.none,
-                    counterText: '',
-                  ),
+                padding: const EdgeInsets.only(left: 4, right: 14),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Semantics(
+                      identifier: 'btn_sticker_picker',
+                      child: IconButton(
+                        tooltip: _showStickers ? 'Keyboard' : 'Stiker',
+                        icon: Icon(
+                          _showStickers
+                              ? Icons.keyboard_alt_outlined
+                              : Icons.emoji_emotions_outlined,
+                          color: _showStickers ? ChatColors.primary : Colors.black54,
+                        ),
+                        onPressed: _toggleStickers,
+                      ),
+                    ),
+                    Expanded(
+                      child: TextField(
+                        controller: _input,
+                        focusNode: _focusNode,
+                        minLines: 1,
+                        maxLines: 5,
+                        maxLength: 2000,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: const InputDecoration(
+                          hintText: 'Ketik pesan',
+                          border: InputBorder.none,
+                          counterText: '',
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
