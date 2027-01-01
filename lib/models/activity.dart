@@ -41,7 +41,7 @@ class RecentActivity {
             time: c.lastMessage!.createdAt,
             title: c.title,
             subtitle:
-                '${c.lastMessage!.isMine ? 'Anda: ' : ''}${c.lastMessage!.body}',
+                '${c.lastMessage!.isMine ? 'Anda: ' : ''}${c.lastMessage!.previewText}',
             unread: c.unreadCount > 0,
             chat: c,
           ),

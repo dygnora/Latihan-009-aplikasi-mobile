@@ -213,7 +213,7 @@ class _ChatListScreenState extends State<ChatListScreen> {
           ],
           Expanded(
             child: Text(
-              last?.body ?? '',
+              last?.previewText ?? '',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(

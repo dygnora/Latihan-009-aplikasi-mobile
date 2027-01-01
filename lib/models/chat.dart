@@ -1,3 +1,5 @@
+import 'package:latihan_009_aplikasi_mobile/utils/chat_stickers.dart';
+
 /// [Materi 10] Model untuk fitur chat.
 ///
 /// Status pesan milik kita (seperti WhatsApp):
@@ -77,6 +79,12 @@ class ChatMessage {
 
   /// Hanya untuk pesan yang sedang/gagal dikirim (status lain dihitung dari server).
   final MessageStatus? localStatus;
+
+  /// Mengembalikan data stiker jika pesan ini berformat `[sticker:<id>]`.
+  ChatSticker? get sticker => parseSticker(body);
+
+  /// Teks tampilan ringkas untuk daftar chat & preview aktivitas.
+  String get previewText => formatMessagePreview(body);
 
   const ChatMessage({
     this.id,
@@ -188,7 +196,8 @@ class Conversation {
     final q = query.trim().toLowerCase();
     if (q.isEmpty) return true;
     return title.toLowerCase().contains(q) ||
-        (lastMessage?.body.toLowerCase().contains(q) ?? false);
+        (lastMessage?.body.toLowerCase().contains(q) ?? false) ||
+        (lastMessage?.previewText.toLowerCase().contains(q) ?? false);
   }
 
   /// Status centang pesan terakhir (hanya berarti jika pesan itu milik kita).
