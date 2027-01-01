@@ -62,3 +62,9 @@ String? formatStatusOnline({
   }
   return 'terakhir dilihat ${formatWaktuDaftar(lastSeenAt, now: now)}';
 }
+
+/// Durasi voice note: 8 -> "0:08", 75 -> "1:15".
+String formatVoiceDuration(int seconds) {
+  final safe = seconds < 0 ? 0 : seconds;
+  return '${safe ~/ 60}:${_dua(safe % 60)}';
+}

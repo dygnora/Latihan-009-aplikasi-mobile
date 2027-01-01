@@ -1,3 +1,4 @@
+import 'package:latihan_009_aplikasi_mobile/utils/chat_format.dart';
 import 'package:latihan_009_aplikasi_mobile/utils/chat_stickers.dart';
 
 /// [Materi 10] Model untuk fitur chat.
@@ -71,6 +72,9 @@ class ChatMessage {
   final int senderId;
   final String? senderName;
   final String body;
+  final String msgType; // "text" atau "audio"
+  final String? mediaUrl; // path/file voice note
+  final int? durationS; // durasi voice note (detik)
 
   /// ID buatan aplikasi -> mencegah pesan dobel saat dikirim ulang.
   final String? clientId;
@@ -81,10 +85,21 @@ class ChatMessage {
   final MessageStatus? localStatus;
 
   /// Mengembalikan data stiker jika pesan ini berformat `[sticker:<id>]`.
-  ChatSticker? get sticker => parseSticker(body);
+  ChatSticker? get sticker => msgType == 'text' ? parseSticker(body) : null;
+
+  /// True jika pesan ini berupa voice note audio.
+  bool get isVoiceNote =>
+      msgType == 'audio' && mediaUrl != null && mediaUrl!.isNotEmpty;
 
   /// Teks tampilan ringkas untuk daftar chat & preview aktivitas.
-  String get previewText => formatMessagePreview(body);
+  String get previewText {
+    if (isVoiceNote) {
+      return durationS != null
+          ? '🎤 Pesan suara (${formatVoiceDuration(durationS!)})'
+          : '🎤 Pesan suara';
+    }
+    return formatMessagePreview(body);
+  }
 
   const ChatMessage({
     this.id,
@@ -92,6 +107,9 @@ class ChatMessage {
     required this.senderId,
     this.senderName,
     required this.body,
+    this.msgType = 'text',
+    this.mediaUrl,
+    this.durationS,
     this.clientId,
     required this.createdAt,
     required this.isMine,
@@ -104,6 +122,9 @@ class ChatMessage {
         senderId: json['sender_id'] as int,
         senderName: json['sender_name'] as String?,
         body: json['body'] as String,
+        msgType: json['msg_type'] as String? ?? 'text',
+        mediaUrl: json['media_url'] as String?,
+        durationS: (json['duration_s'] as num?)?.toInt(),
         clientId: json['client_id'] as String?,
         createdAt: DateTime.parse(json['created_at'] as String),
         isMine: json['is_mine'] as bool? ?? false,
@@ -125,12 +146,35 @@ class ChatMessage {
         localStatus: MessageStatus.sending,
       );
 
+  /// Voice note sementara sebelum upload ke server selesai.
+  factory ChatMessage.pendingVoice({
+    required int conversationId,
+    required String localPath,
+    required int durationS,
+    required String clientId,
+  }) =>
+      ChatMessage(
+        conversationId: conversationId,
+        senderId: 0,
+        body: '🎤 Pesan suara',
+        msgType: 'audio',
+        mediaUrl: localPath,
+        durationS: durationS,
+        clientId: clientId,
+        createdAt: DateTime.now(),
+        isMine: true,
+        localStatus: MessageStatus.sending,
+      );
+
   ChatMessage copyWith({MessageStatus? localStatus}) => ChatMessage(
         id: id,
         conversationId: conversationId,
         senderId: senderId,
         senderName: senderName,
         body: body,
+        msgType: msgType,
+        mediaUrl: mediaUrl,
+        durationS: durationS,
         clientId: clientId,
         createdAt: createdAt,
         isMine: isMine,

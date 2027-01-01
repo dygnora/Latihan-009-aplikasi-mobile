@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
 import 'package:latihan_009_aplikasi_mobile/api/api_config.dart';
 import 'package:latihan_009_aplikasi_mobile/models/app_notification.dart';
 import 'package:latihan_009_aplikasi_mobile/models/chat.dart';
@@ -90,7 +92,10 @@ class ApiService {
     }
 
     debugPrint('[API] $method $path -> ${response.statusCode}');
+    return _decodeJsonResponse(response);
+  }
 
+  static Map<String, dynamic> _decodeJsonResponse(http.Response response) {
     Map<String, dynamic> json;
     try {
       json = jsonDecode(response.body) as Map<String, dynamic>;
@@ -260,6 +265,71 @@ class ApiService {
   /// PATCH /api/me/chats/{id}/read — semua pesan di chat ini sudah dibaca.
   static Future<void> markChatRead(int chatId) async {
     await _send('PATCH', '/me/chats/$chatId/read');
+  }
+
+  /// POST /api/me/chats/{id}/voice — unggah & kirim pesan suara.
+  static Future<ChatMessage> sendVoiceNote(
+    int chatId, {
+    required String filePath,
+    required int durationS,
+    required String clientId,
+  }) async {
+    final headers = await _headers();
+    headers.remove('Content-Type');
+    final request = http.MultipartRequest(
+      'POST',
+      Uri.parse('${ApiConfig.baseUrl}/me/chats/$chatId/voice'),
+    )
+      ..headers.addAll(headers)
+      ..fields['duration_s'] = '$durationS'
+      ..fields['client_id'] = clientId
+      ..files.add(await http.MultipartFile.fromPath('audio', filePath));
+
+    http.Response response;
+    try {
+      final streamed =
+          await request.send().timeout(const Duration(seconds: 30));
+      response = await http.Response.fromStream(streamed);
+    } on TimeoutException {
+      throw const ApiException('Server tidak merespons saat mengirim suara.');
+    } on http.ClientException catch (e) {
+      throw ApiException(
+        'Tidak bisa terhubung ke server (${ApiConfig.baseUrl}).\n${e.message}',
+      );
+    }
+
+    debugPrint('[API] POST /me/chats/$chatId/voice -> ${response.statusCode}');
+    final json = _decodeJsonResponse(response);
+    return ChatMessage.fromJson(json['data'] as Map<String, dynamic>);
+  }
+
+  /// Unduh (dan cache lokal) file audio voice note dengan Bearer token + header ngrok.
+  static Future<File> downloadVoiceNote(String mediaUrl) async {
+    final uri = Uri.parse(
+      mediaUrl.startsWith('http') ? mediaUrl : '${ApiConfig.baseUrl}$mediaUrl',
+    );
+    final fileName = uri.pathSegments.isNotEmpty
+        ? uri.pathSegments.last
+        : 'voice_${mediaUrl.hashCode}.m4a';
+    final tempDir = await getTemporaryDirectory();
+    final localFile = File('${tempDir.path}/voice_$fileName');
+    if (await localFile.exists() && await localFile.length() > 0) {
+      return localFile;
+    }
+
+    final headers = await _headers();
+    headers.remove('Content-Type');
+    final response = await http.get(uri, headers: headers).timeout(
+          const Duration(seconds: 30),
+        );
+    if (response.statusCode != 200) {
+      throw ApiException(
+        'Gagal mengunduh voice note (status ${response.statusCode})',
+        statusCode: response.statusCode,
+      );
+    }
+    await localFile.writeAsBytes(response.bodyBytes, flush: true);
+    return localFile;
   }
 
   // ================================================================
