@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:audioplayers/audioplayers.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:latihan_009_aplikasi_mobile/api/api_service.dart';
 import 'package:latihan_009_aplikasi_mobile/utils/chat_format.dart';
+import 'package:latihan_009_aplikasi_mobile/widgets/voice_waveform.dart';
 
 /// Pemutar Voice Note ala WhatsApp di dalam gelembung chat.
 /// Memastikan hanya 1 voice note yang diputar pada satu waktu.
@@ -19,24 +22,30 @@ class VoiceNotePlayer extends StatefulWidget {
     required this.isMine,
   });
 
+  static final Map<String, List<double>> _waveformCache = {};
+
+  /// Pindahkan cache waveform dari path lokal sementara ke URL server saat pesan terkirim.
+  static void aliasWaveform(String fromKey, String toKey) {
+    final cached = _waveformCache[fromKey];
+    if (cached != null) {
+      _waveformCache[toKey] = cached;
+    }
+  }
+
   @override
   State<VoiceNotePlayer> createState() => _VoiceNotePlayerState();
 }
 
 class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
+  static const int _barCount = 24;
   static _VoiceNotePlayerState? _activePlayer;
-
-  // Tinggi batang waveform dekoratif ala WhatsApp
-  static const _bars = <double>[
-    0.35, 0.70, 0.50, 0.90, 0.65, 0.40, 0.85, 1.00, 0.55, 0.75,
-    0.45, 0.95, 0.60, 0.80, 0.50, 0.70, 0.40, 0.85, 0.55, 0.65,
-  ];
 
   final AudioPlayer _player = AudioPlayer();
   StreamSubscription<PlayerState>? _stateSub;
   StreamSubscription<Duration>? _posSub;
   StreamSubscription<Duration>? _durSub;
 
+  late List<double> _bars;
   bool _loading = false;
   bool _playing = false;
   Duration _position = Duration.zero;
@@ -45,6 +54,8 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
   @override
   void initState() {
     super.initState();
+    _bars = VoiceNotePlayer._waveformCache[widget.mediaUrl] ??
+        fallbackWaveform(widget.mediaUrl, barCount: _barCount);
     if (widget.durationS != null && widget.durationS! > 0) {
       _total = Duration(seconds: widget.durationS!);
     }
@@ -66,6 +77,45 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
         });
       }
     });
+    _loadRealWaveform();
+  }
+
+  @override
+  void didUpdateWidget(covariant VoiceNotePlayer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.mediaUrl != widget.mediaUrl) {
+      _bars = VoiceNotePlayer._waveformCache[widget.mediaUrl] ??
+          fallbackWaveform(widget.mediaUrl, barCount: _barCount);
+      _loadRealWaveform();
+    }
+  }
+
+  Future<void> _loadRealWaveform() async {
+    final key = widget.mediaUrl;
+    if (VoiceNotePlayer._waveformCache.containsKey(key)) return;
+    try {
+      File? file;
+      if (_isLocalPath) {
+        final f = File(key);
+        if (await f.exists()) file = f;
+      } else if (Firebase.apps.isNotEmpty) {
+        file = await ApiService.downloadVoiceNote(key);
+      }
+      if (file == null) return;
+      await _applyWaveformFromFile(key, file);
+    } catch (_) {
+      // Tetap gunakan fallback jika file belum dapat diunduh
+    }
+  }
+
+  Future<void> _applyWaveformFromFile(String key, File file) async {
+    final bytes = await file.readAsBytes();
+    final extracted = extractWaveformFromBytes(bytes, barCount: _barCount);
+    final result = extracted ?? fallbackWaveform(key, barCount: _barCount);
+    VoiceNotePlayer._waveformCache[key] = result;
+    if (mounted && widget.mediaUrl == key) {
+      setState(() => _bars = result);
+    }
   }
 
   @override
@@ -105,6 +155,9 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
       final path = _isLocalPath
           ? widget.mediaUrl
           : (await ApiService.downloadVoiceNote(widget.mediaUrl)).path;
+      if (!VoiceNotePlayer._waveformCache.containsKey(widget.mediaUrl)) {
+        unawaited(_applyWaveformFromFile(widget.mediaUrl, File(path)));
+      }
       await _player.setAudioContext(
         AudioContext(
           android: const AudioContextAndroid(
@@ -179,7 +232,7 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 SizedBox(
-                  height: 22,
+                  height: 26,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     crossAxisAlignment: CrossAxisAlignment.center,
@@ -187,7 +240,7 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
                       for (var i = 0; i < _bars.length; i++)
                         Container(
                           width: 3,
-                          height: 4 + 16 * _bars[i],
+                          height: 3.5 + 21.5 * _bars[i],
                           decoration: BoxDecoration(
                             color: (i / _bars.length) <= progress
                                 ? accent

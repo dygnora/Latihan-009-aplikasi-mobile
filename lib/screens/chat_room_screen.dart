@@ -12,6 +12,7 @@ import 'package:latihan_009_aplikasi_mobile/utils/chat_format.dart';
 import 'package:latihan_009_aplikasi_mobile/utils/chat_stickers.dart';
 import 'package:latihan_009_aplikasi_mobile/widgets/chat_background.dart';
 import 'package:latihan_009_aplikasi_mobile/widgets/chat_widgets.dart';
+import 'package:latihan_009_aplikasi_mobile/widgets/voice_note_player.dart';
 import 'package:latihan_009_aplikasi_mobile/widgets/voice_waveform.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -396,6 +397,11 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               pending.body,
               pending.clientId!,
             );
+      if (pending.isVoiceNote &&
+          pending.mediaUrl != null &&
+          saved.mediaUrl != null) {
+        VoiceNotePlayer.aliasWaveform(pending.mediaUrl!, saved.mediaUrl!);
+      }
       if (!mounted) return;
       setState(() {
         final i = _messages.indexWhere(
