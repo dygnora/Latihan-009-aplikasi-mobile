@@ -1,5 +1,7 @@
 // [Materi 10] Unit test model & format waktu chat.
 // Jalankan: flutter test test/chat_test.dart
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:latihan_009_aplikasi_mobile/models/activity.dart';
@@ -398,6 +400,24 @@ void main() {
       expect(VoiceNoteService.computeDbFromPeak(0), -160.0);
       expect(VoiceNoteService.computeDbFromPeak(32767), closeTo(0.0, 0.01));
       expect(VoiceNoteService.computeDbFromPeak(16384), closeTo(-6.02, 0.05));
+    });
+
+    test('extractWaveformFromBytes membaca amplitudo nyata tiap segmen WAV', () {
+      const sampleCount = 240; // 10 sampel per bar untuk 24 bar
+      final pcm = ByteData(sampleCount * 2);
+      // Setengah awal keras (~16000), setengah akhir hening (0)
+      for (var i = 0; i < sampleCount ~/ 2; i++) {
+        pcm.setInt16(i * 2, 16000, Endian.little);
+      }
+      final wav = Uint8List.fromList([
+        ...VoiceNoteService.buildWavHeader(sampleCount * 2),
+        ...pcm.buffer.asUint8List(),
+      ]);
+      final bars = extractWaveformFromBytes(wav, barCount: 24);
+      expect(bars, isNotNull);
+      expect(bars!.length, 24);
+      expect(bars.first, greaterThan(0.7));
+      expect(bars.last, lessThan(0.1));
     });
   });
 }

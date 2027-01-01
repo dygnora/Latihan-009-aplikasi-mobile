@@ -1,6 +1,93 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:latihan_009_aplikasi_mobile/services/voice_note_service.dart';
 import 'package:latihan_009_aplikasi_mobile/utils/chat_format.dart';
+
+/// Mengekstrak profil amplitudo nyata (`0.06..1.0`) langsung dari byte file WAV 16-bit PCM.
+/// Mengembalikan `null` jika [bytes] bukan header `RIFF/WAVE`.
+List<double>? extractWaveformFromBytes(
+  Uint8List bytes, {
+  int barCount = 24,
+}) {
+  if (bytes.length < 44) return null;
+  // Cek signature "RIFF" dan "WAVE"
+  if (bytes[0] != 0x52 ||
+      bytes[1] != 0x49 ||
+      bytes[2] != 0x46 ||
+      bytes[3] != 0x46 ||
+      bytes[8] != 0x57 ||
+      bytes[9] != 0x41 ||
+      bytes[10] != 0x56 ||
+      bytes[11] != 0x45) {
+    return null;
+  }
+
+  // Cari subchunk "data" secara dinamis
+  final view = ByteData.sublistView(bytes);
+  var offset = 12;
+  var dataStart = -1;
+  var dataEnd = bytes.length;
+  while (offset + 8 <= bytes.length) {
+    final chunkId = view.getUint32(offset, Endian.big);
+    final chunkSize = view.getUint32(offset + 4, Endian.little);
+    if (chunkId == 0x64617461) {
+      // "data"
+      dataStart = offset + 8;
+      dataEnd = math.min(bytes.length, dataStart + chunkSize);
+      break;
+    }
+    final step = 8 + chunkSize + (chunkSize.isOdd ? 1 : 0);
+    if (step <= 8) break;
+    offset += step;
+  }
+  if (dataStart < 0 || dataEnd <= dataStart + 1) {
+    return List<double>.filled(barCount, 0.08);
+  }
+
+  final totalSamples = (dataEnd - dataStart) ~/ 2;
+  if (totalSamples <= 0) return List<double>.filled(barCount, 0.08);
+
+  final bars = <double>[];
+  for (var b = 0; b < barCount; b++) {
+    final start = (b * totalSamples) ~/ barCount;
+    final end = ((b + 1) * totalSamples) ~/ barCount;
+    if (end <= start) {
+      bars.add(0.08);
+      continue;
+    }
+    var sumSq = 0.0;
+    var peak = 0;
+    final count = end - start;
+    // Ambil sampel tiap N langkah bila segmen sangat panjang agar selalu < 2 ms
+    final stride = math.max(1, count ~/ 400);
+    var sampled = 0;
+    for (var i = start; i < end; i += stride) {
+      final s = view.getInt16(dataStart + i * 2, Endian.little);
+      final a = s < 0 ? -s : s;
+      if (a > peak) peak = a;
+      sumSq += s * s;
+      sampled++;
+    }
+    final rms = sampled > 0 ? math.sqrt(sumSq / sampled) : 0.0;
+    final blended = math.min(32767, (rms * 1.15 + peak * 0.25).round());
+    final db = VoiceNoteService.computeDbFromPeak(blended);
+    final norm = ((db + 55.0) / 55.0).clamp(0.06, 1.0);
+    bars.add(norm);
+  }
+  return bars;
+}
+
+/// Variasi bentuk gelombang deterministik per key untuk file lawas non-WAV (mis. `.m4a`).
+List<double> fallbackWaveform(String key, {int barCount = 24}) {
+  var h = key.hashCode & 0x7FFFFFFF;
+  if (h == 0) h = 13579;
+  return List<double>.generate(barCount, (i) {
+    h = (h * 1103515245 + 12345 + i * 97) & 0x7FFFFFFF;
+    return 0.18 + ((h % 72) / 100.0);
+  });
+}
 
 /// [Inisiatif UAS] Visualizer gelombang suara ala WhatsApp saat merekam Voice Note.
 ///
