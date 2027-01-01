@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <!-- [Inisiatif UAS] Izin mikrofon untuk merekam Voice Note di fitur Chat -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <application
         android:label="NotificationApp"
         android:name="${applicationName}"
