@@ -325,8 +325,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       });
       _ampSub = _voice.amplitudeStream.listen((amp) {
         if (!mounted) return;
-        // Normalisasi dBFS (-45..0) ke 0..1 agar suara bicara jelas terlihat
-        final norm = ((amp.current + 45) / 45).clamp(0.0, 1.0);
+        // Normalisasi dBFS (-55..0) ke 0..1 agar suara bicara jelas terlihat
+        final norm = ((amp.current + 55) / 55).clamp(0.0, 1.0);
         setState(() {
           _waveSamples.add(norm);
           if (_waveSamples.length > 32) {

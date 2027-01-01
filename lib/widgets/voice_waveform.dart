@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:latihan_009_aplikasi_mobile/utils/chat_format.dart';
 
@@ -23,10 +24,12 @@ class VoiceRecordingVisualizer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Pastikan jumlah batang konsisten dari kanan ke kiri (batang baru di kanan)
-    final visible = samples.length > maxBars
-        ? samples.sublist(samples.length - maxBars)
-        : samples;
+    // Buat salinan snapshot baru agar CustomPainter selalu repaint walau list sumber dimutasi.
+    final visible = List<double>.unmodifiable(
+      samples.length > maxBars
+          ? samples.sublist(samples.length - maxBars)
+          : samples,
+    );
 
     return Container(
       height: 50,
@@ -148,7 +151,7 @@ class _WaveformPainter extends CustomPainter {
 
       final amp = samples[sampleIndex].clamp(0.0, 1.0);
       final h = minBarHeight + (maxBarHeight - minBarHeight) * amp;
-      final hasSignal = amp > 0.12;
+      final hasSignal = amp > 0.06;
       final paint = Paint()
         ..color = hasSignal
             ? activeColor.withValues(alpha: (0.45 + 0.55 * amp).clamp(0.0, 1.0))
@@ -168,7 +171,7 @@ class _WaveformPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_WaveformPainter old) =>
-      old.samples != samples ||
+      !listEquals(old.samples, samples) ||
       old.activeColor != activeColor ||
       old.maxBars != maxBars;
 }
