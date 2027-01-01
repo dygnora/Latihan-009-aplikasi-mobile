@@ -311,4 +311,59 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  group('Voice note chat', () {
+    test('formatVoiceDuration & ChatMessage audio parsing', () {
+      expect(formatVoiceDuration(8), '0:08');
+      expect(formatVoiceDuration(75), '1:15');
+
+      final vn = ChatMessage.fromJson({
+        'id': 102,
+        'conversation_id': 3,
+        'sender_id': 2,
+        'body': '🎤 Pesan suara',
+        'msg_type': 'audio',
+        'media_url': '/me/chats/voice/abc123.m4a',
+        'duration_s': 14,
+        'created_at': '2026-12-21T14:15:00',
+        'is_mine': false,
+      });
+      expect(vn.isVoiceNote, isTrue);
+      expect(vn.durationS, 14);
+      expect(vn.previewText, '🎤 Pesan suara (0:14)');
+    });
+
+    testWidgets('MessageBubble merender player voice note tanpa overflow',
+        (tester) async {
+      final vn = ChatMessage(
+        id: 103,
+        conversationId: 1,
+        senderId: 1,
+        body: '🎤 Pesan suara',
+        msgType: 'audio',
+        mediaUrl: '/me/chats/voice/abc123.m4a',
+        durationS: 9,
+        createdAt: DateTime(2026, 12, 21, 14, 20),
+        isMine: true,
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ListView(
+              children: [
+                MessageBubble(
+                  message: vn,
+                  status: MessageStatus.delivered,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+      expect(find.text('0:09'), findsOneWidget);
+      expect(find.text('14:20'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
 }

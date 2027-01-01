@@ -1,0 +1,196 @@
+import 'dart:async';
+
+import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/material.dart';
+import 'package:latihan_009_aplikasi_mobile/api/api_service.dart';
+import 'package:latihan_009_aplikasi_mobile/utils/chat_format.dart';
+
+/// Pemutar Voice Note ala WhatsApp di dalam gelembung chat.
+/// Memastikan hanya 1 voice note yang diputar pada satu waktu.
+class VoiceNotePlayer extends StatefulWidget {
+  final String mediaUrl;
+  final int? durationS;
+  final bool isMine;
+
+  const VoiceNotePlayer({
+    super.key,
+    required this.mediaUrl,
+    this.durationS,
+    required this.isMine,
+  });
+
+  @override
+  State<VoiceNotePlayer> createState() => _VoiceNotePlayerState();
+}
+
+class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
+  static _VoiceNotePlayerState? _activePlayer;
+
+  // Tinggi batang waveform dekoratif ala WhatsApp
+  static const _bars = <double>[
+    0.35, 0.70, 0.50, 0.90, 0.65, 0.40, 0.85, 1.00, 0.55, 0.75,
+    0.45, 0.95, 0.60, 0.80, 0.50, 0.70, 0.40, 0.85, 0.55, 0.65,
+  ];
+
+  final AudioPlayer _player = AudioPlayer();
+  StreamSubscription<PlayerState>? _stateSub;
+  StreamSubscription<Duration>? _posSub;
+  StreamSubscription<Duration>? _durSub;
+
+  bool _loading = false;
+  bool _playing = false;
+  Duration _position = Duration.zero;
+  Duration _total = Duration.zero;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.durationS != null && widget.durationS! > 0) {
+      _total = Duration(seconds: widget.durationS!);
+    }
+    _stateSub = _player.onPlayerStateChanged.listen((state) {
+      if (!mounted) return;
+      setState(() => _playing = state == PlayerState.playing);
+    });
+    _posSub = _player.onPositionChanged.listen((pos) {
+      if (mounted) setState(() => _position = pos);
+    });
+    _durSub = _player.onDurationChanged.listen((dur) {
+      if (mounted && dur > Duration.zero) setState(() => _total = dur);
+    });
+    _player.onPlayerComplete.listen((_) {
+      if (mounted) setState(() => _position = Duration.zero);
+    });
+  }
+
+  @override
+  void dispose() {
+    if (_activePlayer == this) _activePlayer = null;
+    _stateSub?.cancel();
+    _posSub?.cancel();
+    _durSub?.cancel();
+    _player.dispose();
+    super.dispose();
+  }
+
+  bool get _isLocalPath =>
+      !widget.mediaUrl.startsWith('/me/') &&
+      !widget.mediaUrl.startsWith('http');
+
+  Future<void> _toggle() async {
+    if (_loading) return;
+    if (_playing) {
+      await _player.pause();
+      return;
+    }
+
+    // Hentikan player lain yang sedang aktif
+    if (_activePlayer != null && _activePlayer != this) {
+      await _activePlayer!._player.pause();
+    }
+    _activePlayer = this;
+
+    if (_position > Duration.zero && _total > Duration.zero) {
+      await _player.resume();
+      return;
+    }
+
+    setState(() => _loading = true);
+    try {
+      final path = _isLocalPath
+          ? widget.mediaUrl
+          : (await ApiService.downloadVoiceNote(widget.mediaUrl)).path;
+      await _player.play(DeviceFileSource(path));
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Gagal memutar pesan suara: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final totalMs = _total.inMilliseconds;
+    final progress = totalMs <= 0
+        ? 0.0
+        : (_position.inMilliseconds / totalMs).clamp(0.0, 1.0);
+    final displayedS = _playing || _position > Duration.zero
+        ? _position.inSeconds
+        : (widget.durationS ?? _total.inSeconds);
+    final accent =
+        widget.isMine ? const Color(0xFF008069) : const Color(0xFF1DAA61);
+
+    return SizedBox(
+      width: 215,
+      child: Row(
+        children: [
+          InkWell(
+            onTap: _toggle,
+            borderRadius: BorderRadius.circular(20),
+            child: Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.14),
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: _loading
+                  ? SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: accent,
+                      ),
+                    )
+                  : Icon(
+                      _playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                      color: accent,
+                      size: 26,
+                    ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  height: 22,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      for (var i = 0; i < _bars.length; i++)
+                        Container(
+                          width: 3,
+                          height: 4 + 16 * _bars[i],
+                          decoration: BoxDecoration(
+                            color: (i / _bars.length) <= progress
+                                ? accent
+                                : Colors.black26,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  formatVoiceDuration(displayedS),
+                  style: const TextStyle(fontSize: 11, color: Colors.black54),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

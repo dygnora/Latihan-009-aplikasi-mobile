@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:latihan_009_aplikasi_mobile/models/chat.dart';
 import 'package:latihan_009_aplikasi_mobile/utils/chat_format.dart';
 import 'package:latihan_009_aplikasi_mobile/utils/chat_stickers.dart';
+import 'package:latihan_009_aplikasi_mobile/widgets/voice_note_player.dart';
 
 /// [Materi 10] Widget kecil yang dipakai beberapa halaman chat.
 
@@ -240,25 +241,46 @@ class MessageBubble extends StatelessWidget {
 
     // Trik WhatsApp: di akhir teks disisipkan ruang KOSONG selebar jam+centang.
     // Teks pendek -> jam muat sebaris di kanan; teks panjang -> jam turun ke bawah.
-    final content = Stack(
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(bottom: 2),
-          child: Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(
-                  text: message.body,
-                  style: const TextStyle(fontSize: 15.5, color: Colors.black87),
-                ),
-                WidgetSpan(child: SizedBox(width: mine ? 68 : 44, height: 12)),
-              ],
+    final Widget content;
+    if (message.isVoiceNote) {
+      content = Padding(
+        padding: const EdgeInsets.only(top: 2, bottom: 2, right: 2),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            VoiceNotePlayer(
+              mediaUrl: message.mediaUrl!,
+              durationS: message.durationS,
+              isMine: mine,
+            ),
+            const SizedBox(height: 2),
+            meta,
+          ],
+        ),
+      );
+    } else {
+      content = Stack(
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 2),
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: message.body,
+                    style:
+                        const TextStyle(fontSize: 15.5, color: Colors.black87),
+                  ),
+                  WidgetSpan(child: SizedBox(width: mine ? 68 : 44, height: 12)),
+                ],
+              ),
             ),
           ),
-        ),
-        Positioned(right: 0, bottom: 0, child: meta),
-      ],
-    );
+          Positioned(right: 0, bottom: 0, child: meta),
+        ],
+      );
+    }
 
     final bubble = Container(
       constraints: BoxConstraints(

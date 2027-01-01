@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:latihan_009_aplikasi_mobile/api/api_service.dart';
 import 'package:latihan_009_aplikasi_mobile/models/chat.dart';
 import 'package:latihan_009_aplikasi_mobile/notification_service.dart';
+import 'package:latihan_009_aplikasi_mobile/services/voice_note_service.dart';
 import 'package:latihan_009_aplikasi_mobile/utils/chat_format.dart';
 import 'package:latihan_009_aplikasi_mobile/utils/chat_stickers.dart';
 import 'package:latihan_009_aplikasi_mobile/widgets/chat_background.dart';
@@ -45,6 +46,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   final _focusNode = FocusNode();
   final _scroll = ScrollController();
   final _random = Random();
+  final _voice = VoiceNoteService();
 
   /// Urut dari yang LAMA ke yang BARU
   final List<ChatMessage> _messages = [];
@@ -60,6 +62,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   bool _fetching = false;
   bool _loadingOlder = false;
   bool _showStickers = false;
+  bool _hasText = false;
+  bool _recording = false;
+  int _recordSeconds = 0;
+  Timer? _recordTimer;
 
   Timer? _pollTimer;
   StreamSubscription? _pushSub;
@@ -70,6 +76,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     ChatRoomScreen.activeChatId = widget.chatId;
     WidgetsBinding.instance.addObserver(this);
     _scroll.addListener(_onScroll);
+    _input.addListener(() {
+      final has = _input.text.trim().isNotEmpty;
+      if (has != _hasText && mounted) setState(() => _hasText = has);
+    });
     _focusNode.addListener(() {
       if (_focusNode.hasFocus && _showStickers) {
         setState(() => _showStickers = false);
@@ -89,7 +99,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     }
     WidgetsBinding.instance.removeObserver(this);
     _pollTimer?.cancel();
+    _recordTimer?.cancel();
     _pushSub?.cancel();
+    _voice.dispose();
     _input.dispose();
     _focusNode.dispose();
     _scroll.dispose();
@@ -286,14 +298,82 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     }
   }
 
+  Future<void> _startVoiceRecording() async {
+    if (_recording) return;
+    final granted = await _voice.hasPermission();
+    if (!mounted) return;
+    if (!granted) {
+      _snack('Izin mikrofon ditolak. Aktifkan izin mikrofon di pengaturan.');
+      return;
+    }
+    try {
+      FocusScope.of(context).unfocus();
+      await _voice.startRecording();
+      if (!mounted) return;
+      _recordTimer?.cancel();
+      setState(() {
+        _showStickers = false;
+        _recording = true;
+        _recordSeconds = 0;
+      });
+      _recordTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+        if (mounted) setState(() => _recordSeconds++);
+      });
+    } catch (e) {
+      _snack('Gagal memulai rekaman suara: $e');
+    }
+  }
+
+  Future<void> _cancelVoiceRecording() async {
+    _recordTimer?.cancel();
+    await _voice.cancelRecording();
+    if (mounted) {
+      setState(() {
+        _recording = false;
+        _recordSeconds = 0;
+      });
+    }
+  }
+
+  Future<void> _sendVoiceRecording() async {
+    _recordTimer?.cancel();
+    final duration = _recordSeconds < 1 ? 1 : _recordSeconds;
+    final path = await _voice.stopRecording();
+    if (!mounted) return;
+    setState(() {
+      _recording = false;
+      _recordSeconds = 0;
+    });
+    if (path == null) {
+      _snack('Rekaman suara tidak tersimpan.');
+      return;
+    }
+    final pending = ChatMessage.pendingVoice(
+      conversationId: widget.chatId,
+      localPath: path,
+      durationS: duration,
+      clientId: _newClientId(),
+    );
+    setState(() => _messages.add(pending));
+    _scrollToBottom();
+    await _deliver(pending);
+  }
+
   /// 2. Kirim ke server. Berhasil -> ganti dengan versi server. Gagal -> status failed.
   Future<void> _deliver(ChatMessage pending) async {
     try {
-      final saved = await ApiService.sendMessage(
-        widget.chatId,
-        pending.body,
-        pending.clientId!,
-      );
+      final saved = pending.isVoiceNote
+          ? await ApiService.sendVoiceNote(
+              widget.chatId,
+              filePath: pending.mediaUrl!,
+              durationS: pending.durationS ?? 1,
+              clientId: pending.clientId!,
+            )
+          : await ApiService.sendMessage(
+              widget.chatId,
+              pending.body,
+              pending.clientId!,
+            );
       if (!mounted) return;
       setState(() {
         final i = _messages.indexWhere(
@@ -564,6 +644,84 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   }
 
   Widget _buildInput() {
+    if (_recording) {
+      return SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(6, 4, 6, 6),
+          child: Row(
+            children: [
+              Expanded(
+                child: Container(
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(24),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Colors.black12,
+                        blurRadius: 1,
+                        offset: Offset(0, 1),
+                      ),
+                    ],
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Row(
+                    children: [
+                      Semantics(
+                        identifier: 'btn_voice_cancel',
+                        child: IconButton(
+                          tooltip: 'Batal',
+                          icon: const Icon(
+                            Icons.delete_outline,
+                            color: Colors.red,
+                          ),
+                          onPressed: _cancelVoiceRecording,
+                        ),
+                      ),
+                      Container(
+                        width: 10,
+                        height: 10,
+                        decoration: const BoxDecoration(
+                          color: Colors.red,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Merekam  ${formatVoiceDuration(_recordSeconds)}',
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Semantics(
+                identifier: 'btn_voice_send',
+                child: SizedBox(
+                  width: 48,
+                  height: 48,
+                  child: FloatingActionButton(
+                    heroTag: 'send',
+                    shape: const CircleBorder(),
+                    backgroundColor: ChatColors.primary,
+                    foregroundColor: Colors.white,
+                    elevation: 1,
+                    onPressed: _sendVoiceRecording,
+                    child: const Icon(Icons.send),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return SafeArea(
       top: false,
       child: Padding(
@@ -596,7 +754,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                           _showStickers
                               ? Icons.keyboard_alt_outlined
                               : Icons.emoji_emotions_outlined,
-                          color: _showStickers ? ChatColors.primary : Colors.black54,
+                          color: _showStickers
+                              ? ChatColors.primary
+                              : Colors.black54,
                         ),
                         onPressed: _toggleStickers,
                       ),
@@ -621,17 +781,20 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
               ),
             ),
             const SizedBox(width: 6),
-            SizedBox(
-              width: 48,
-              height: 48,
-              child: FloatingActionButton(
-                heroTag: 'send',
-                shape: const CircleBorder(),
-                backgroundColor: ChatColors.primary,
-                foregroundColor: Colors.white,
-                elevation: 1,
-                onPressed: _send,
-                child: const Icon(Icons.send),
+            Semantics(
+              identifier: _hasText ? 'btn_send_text' : 'btn_voice_record',
+              child: SizedBox(
+                width: 48,
+                height: 48,
+                child: FloatingActionButton(
+                  heroTag: 'send',
+                  shape: const CircleBorder(),
+                  backgroundColor: ChatColors.primary,
+                  foregroundColor: Colors.white,
+                  elevation: 1,
+                  onPressed: _hasText ? _send : _startVoiceRecording,
+                  child: Icon(_hasText ? Icons.send : Icons.mic),
+                ),
               ),
             ),
           ],
