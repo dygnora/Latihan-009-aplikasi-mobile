@@ -59,7 +59,12 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
       if (mounted && dur > Duration.zero) setState(() => _total = dur);
     });
     _player.onPlayerComplete.listen((_) {
-      if (mounted) setState(() => _position = Duration.zero);
+      if (mounted) {
+        setState(() {
+          _playing = false;
+          _position = Duration.zero;
+        });
+      }
     });
   }
 
@@ -100,6 +105,18 @@ class _VoiceNotePlayerState extends State<VoiceNotePlayer> {
       final path = _isLocalPath
           ? widget.mediaUrl
           : (await ApiService.downloadVoiceNote(widget.mediaUrl)).path;
+      await _player.setAudioContext(
+        AudioContext(
+          android: const AudioContextAndroid(
+            isSpeakerphoneOn: false,
+            stayAwake: false,
+            contentType: AndroidContentType.speech,
+            usageType: AndroidUsageType.media,
+            audioFocus: AndroidAudioFocus.gainTransient,
+          ),
+        ),
+      );
+      await _player.setVolume(1.0);
       await _player.play(DeviceFileSource(path));
     } catch (e) {
       if (mounted) {

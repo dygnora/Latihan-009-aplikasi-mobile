@@ -11,7 +11,12 @@ class VoiceNoteService {
   /// Cek & minta izin mikrofon.
   Future<bool> hasPermission() => _recorder.hasPermission();
 
+  /// Aliran level suara mikrofon saat merekam (untuk indikator visual).
+  Stream<Amplitude> get amplitudeStream =>
+      _recorder.onAmplitudeChanged(const Duration(milliseconds: 120));
+
   /// Mulai merekam suara ke file `.m4a` sementara.
+  /// Memakai MediaRecorder legacy + mono 44.1kHz agar stabil di semua HP Android.
   Future<String> startRecording() async {
     final dir = await getTemporaryDirectory();
     final path =
@@ -19,8 +24,14 @@ class VoiceNoteService {
     await _recorder.start(
       const RecordConfig(
         encoder: AudioEncoder.aacLc,
-        bitRate: 64000,
-        sampleRate: 22050,
+        bitRate: 96000,
+        sampleRate: 44100,
+        numChannels: 1,
+        androidConfig: AndroidRecordConfig(
+          useLegacy: true,
+          manageBluetooth: false,
+          audioSource: AndroidAudioSource.mic,
+        ),
       ),
       path: path,
     );

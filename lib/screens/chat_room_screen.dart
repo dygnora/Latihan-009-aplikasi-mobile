@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:latihan_009_aplikasi_mobile/api/api_service.dart';
 import 'package:latihan_009_aplikasi_mobile/models/chat.dart';
+import 'package:record/record.dart' show Amplitude;
 import 'package:latihan_009_aplikasi_mobile/notification_service.dart';
 import 'package:latihan_009_aplikasi_mobile/services/voice_note_service.dart';
 import 'package:latihan_009_aplikasi_mobile/utils/chat_format.dart';
@@ -65,7 +66,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
   bool _hasText = false;
   bool _recording = false;
   int _recordSeconds = 0;
+  double _micLevel = 0;
   Timer? _recordTimer;
+  StreamSubscription<Amplitude>? _ampSub;
 
   Timer? _pollTimer;
   StreamSubscription? _pushSub;
@@ -100,6 +103,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
     WidgetsBinding.instance.removeObserver(this);
     _pollTimer?.cancel();
     _recordTimer?.cancel();
+    _ampSub?.cancel();
     _pushSub?.cancel();
     _voice.dispose();
     _input.dispose();
@@ -311,10 +315,18 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
       await _voice.startRecording();
       if (!mounted) return;
       _recordTimer?.cancel();
+      _ampSub?.cancel();
       setState(() {
         _showStickers = false;
         _recording = true;
         _recordSeconds = 0;
+        _micLevel = 0;
+      });
+      _ampSub = _voice.amplitudeStream.listen((amp) {
+        if (!mounted) return;
+        // Normalisasi dBFS (-50..0) ke 0..1 untuk indikator suara masuk
+        final norm = ((amp.current + 50) / 50).clamp(0.0, 1.0);
+        setState(() => _micLevel = norm);
       });
       _recordTimer = Timer.periodic(const Duration(seconds: 1), (_) {
         if (mounted) setState(() => _recordSeconds++);
@@ -326,23 +338,27 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
 
   Future<void> _cancelVoiceRecording() async {
     _recordTimer?.cancel();
+    _ampSub?.cancel();
     await _voice.cancelRecording();
     if (mounted) {
       setState(() {
         _recording = false;
         _recordSeconds = 0;
+        _micLevel = 0;
       });
     }
   }
 
   Future<void> _sendVoiceRecording() async {
     _recordTimer?.cancel();
+    _ampSub?.cancel();
     final duration = _recordSeconds < 1 ? 1 : _recordSeconds;
     final path = await _voice.stopRecording();
     if (!mounted) return;
     setState(() {
       _recording = false;
       _recordSeconds = 0;
+      _micLevel = 0;
     });
     if (path == null) {
       _snack('Rekaman suara tidak tersimpan.');
@@ -693,6 +709,18 @@ class _ChatRoomScreenState extends State<ChatRoomScreen>
                         style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: LinearProgressIndicator(
+                            value: _micLevel,
+                            minHeight: 6,
+                            backgroundColor: Colors.black12,
+                            color: ChatColors.primary,
+                          ),
                         ),
                       ),
                     ],

@@ -250,6 +250,7 @@ class MessageBubble extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             VoiceNotePlayer(
+              key: ValueKey(message.mediaUrl),
               mediaUrl: message.mediaUrl!,
               durationS: message.durationS,
               isMine: mine,
