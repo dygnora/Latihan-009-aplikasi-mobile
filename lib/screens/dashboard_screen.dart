@@ -242,10 +242,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   child: const Icon(Icons.chat),
                 ),
               ),
-              IconButton(
-                tooltip: 'Info & Logout',
-                onPressed: () => _showInfo(profile),
-                icon: const Icon(Icons.info_outline),
+              Semantics(
+                identifier: 'btn_info',
+                child: IconButton(
+                  tooltip: 'Info & Logout',
+                  onPressed: () => _showInfo(profile),
+                  icon: const Icon(Icons.info_outline),
+                ),
               ),
             ],
           ),
@@ -422,10 +425,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: QuickAction(
-                  icon: Icons.inbox_outlined,
-                  label: 'Kotak\nMasuk',
-                  onTap: _openInbox,
+                child: Semantics(
+                  identifier: 'quick_inbox',
+                  child: QuickAction(
+                    icon: Icons.inbox_outlined,
+                    label: 'Kotak\nMasuk',
+                    onTap: _openInbox,
+                  ),
                 ),
               ),
               const SizedBox(width: 10),

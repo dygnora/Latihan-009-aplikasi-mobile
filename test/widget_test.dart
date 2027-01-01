@@ -103,6 +103,10 @@ void main() {
 
       expect(find.byIcon(Icons.visibility), findsOneWidget);
 
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Login'));
+      await tester.pump();
+      expect(find.text('Email dan password wajib diisi.'), findsOneWidget);
+
       await tester.tap(find.text('Belum punya akun? Daftar'));
       await tester.pumpAndSettle();
 

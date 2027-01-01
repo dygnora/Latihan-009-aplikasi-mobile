@@ -1,0 +1,9 @@
+appId: com.example.latihan_009_aplikasi_mobile
+name: Buka aplikasi dan validasi login kosong ditolak
+---
+- launchApp
+- assertVisible: "Selamat Datang"
+- assertVisible: "Silakan login untuk melanjutkan"
+- tapOn:
+    id: "btn_login"
+- assertVisible: "Email dan password wajib diisi."
