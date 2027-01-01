@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latihan_009_aplikasi_mobile/models/activity.dart';
 import 'package:latihan_009_aplikasi_mobile/models/app_notification.dart';
 import 'package:latihan_009_aplikasi_mobile/models/chat.dart';
+import 'package:latihan_009_aplikasi_mobile/services/voice_note_service.dart';
 import 'package:latihan_009_aplikasi_mobile/utils/chat_format.dart';
 import 'package:latihan_009_aplikasi_mobile/widgets/chat_widgets.dart';
 import 'package:latihan_009_aplikasi_mobile/widgets/voice_waveform.dart';
@@ -386,6 +387,17 @@ void main() {
       expect(find.text('0:12'), findsOneWidget);
       expect(find.byIcon(Icons.delete_outline), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    test('VoiceNoteService buildWavHeader & computeDbFromPeak valid', () {
+      final hdr = VoiceNoteService.buildWavHeader(32000);
+      expect(hdr.length, 44);
+      expect(String.fromCharCodes(hdr.sublist(0, 4)), 'RIFF');
+      expect(String.fromCharCodes(hdr.sublist(8, 12)), 'WAVE');
+      expect(String.fromCharCodes(hdr.sublist(36, 40)), 'data');
+      expect(VoiceNoteService.computeDbFromPeak(0), -160.0);
+      expect(VoiceNoteService.computeDbFromPeak(32767), closeTo(0.0, 0.01));
+      expect(VoiceNoteService.computeDbFromPeak(16384), closeTo(-6.02, 0.05));
     });
   });
 }
