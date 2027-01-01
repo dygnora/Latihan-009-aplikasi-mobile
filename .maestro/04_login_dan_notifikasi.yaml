@@ -1,0 +1,37 @@
+appId: com.example.latihan_009_aplikasi_mobile
+name: Login berhasil, buka Kotak Masuk notifikasi, lalu Logout
+---
+- launchApp
+- assertVisible: "Selamat Datang"
+- tapOn:
+    id: "login_email"
+- inputText: "testuser@example.com"
+- tapOn:
+    id: "login_password"
+- inputText: "testuser"
+- hideKeyboard
+- tapOn:
+    id: "btn_login"
+
+# Tunggu proses Firebase Auth + sinkronisasi /api/me/login selesai
+- extendedWaitUntil:
+    visible: "Dashboard"
+    timeout: 15000
+- assertVisible: "Chat"
+- assertVisible: "Lari"
+
+# Buka Kotak Masuk Notifikasi (Feature Notification)
+- tapOn:
+    id: "quick_inbox"
+- assertVisible: "Kotak Masuk"
+- assertVisible: "Belum dibaca saja"
+
+# Kembali ke Dashboard dan Logout agar state bersih untuk run berikutnya
+- pressKey: back
+- assertVisible: "Dashboard"
+- tapOn:
+    id: "btn_info"
+- tapOn: "Logout"
+- extendedWaitUntil:
+    visible: "Selamat Datang"
+    timeout: 10000

@@ -1,0 +1,32 @@
+appId: com.example.latihan_009_aplikasi_mobile
+name: Navigasi ke Daftar Akun dan validasi form registrasi
+---
+- launchApp
+- tapOn:
+    id: "btn_to_register"
+- assertVisible: "Buat Akun Baru"
+
+# Submit kosong -> semua validator tampil
+- tapOn:
+    id: "btn_register"
+- assertVisible: "Nama lengkap wajib diisi"
+- assertVisible: "Email wajib diisi"
+- assertVisible: "Password minimal 6 karakter"
+
+# Isi form dengan konfirmasi password berbeda
+- tapOn:
+    id: "reg_name"
+- inputText: "Sari Dewi"
+- tapOn:
+    id: "reg_email"
+- inputText: "sari@example.com"
+- tapOn:
+    id: "reg_password"
+- inputText: "123456"
+- tapOn:
+    id: "reg_confirm"
+- inputText: "abcdef"
+- hideKeyboard
+- tapOn:
+    id: "btn_register"
+- assertVisible: "Konfirmasi password tidak cocok"
